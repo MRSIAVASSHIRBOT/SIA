@@ -1,77 +1,159 @@
-# MR_SIAVASH_EL_AGENT
+# SIA
 
-**Personal Digital Operator — Windows desktop + Android companion preview**
+**Local-first personal device companion for Windows and Android**
 
-**Operational capabilities:** [AWI, GPI, CGI, PAIOS, gap detection, planning, self-evaluation, quality and security requirements](docs/OPERATIONAL_CAPABILITIES.md).
+SIA is the device-side companion in the MR_SIAVASH ecosystem. It provides bounded, owner-controlled local assistance while remaining useful without a Hub connection. The Windows implementation is the primary local runtime; the Android application is a companion/preview with its own foreground and platform permission boundaries.
 
-A device-side companion for the MR_SIAVASH ecosystem. Windows provides the local API, CLI, desktop control center and local scheduler. The bounded outbound Windows Hub task consumer is merged into main (PR #49). Pairing is heartbeat-only by default; polling starts only after the owner separately grants `app.launch` or `screen.capture`, and screenshot tasks require task-level owner confirmation. The L15 runtime-supervision slice and owner-confirmed Windows workspace/process operations are merged in PR #55. They passed the PR's exact-head CI, security and Android build checks; physical Windows acceptance remains pending. The Android companion retains owner-initiated Hub pairing, encrypted credentials, periodic heartbeat, a locally validated AI planner, optional offline models, and a merged foreground-only owner-approved Hub `app.launch` consumer. Live Hub Staging and physical-device acceptance remain pending.
+The Python distribution and CLI retain the internal package name mr-siavash-el-agent / el-agent. This is an implementation identifier, not a separate product.
 
-> **Canonical portfolio alignment (2026-11-27):** EL_AGENT is a first-class product in the four-product ecosystem, with independent local/device execution ownership for Windows and Android. HUB integration is optional and must not be required for core local operation. See [ADR-0051](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/blob/main/docs/architecture/decisions/ADR-0051-four-product-ecosystem-scope-and-telegram-ownership.md), [G0–G12 governance](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/blob/main/docs/GOVERNANCE_PRODUCT_STRATEGY_G0_G12.md), [D0–D14 phase gates](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/blob/main/docs/roadmap/FOUR_PRODUCT_TECHNICAL_PHASES.md), [requirements](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/blob/main/docs/requirements/ECOSYSTEM_REQUIREMENTS.md), and [ownership RACI](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/blob/main/docs/governance/OWNERSHIP_RACI.md).
+> Code merged into main, CI success, a generated APK, a live Hub connection and physical-device acceptance are different things. This README labels them separately.
 
+## Product scope
 
-## What works in this MVP
+SIA owns device-local execution and device-facing interaction:
+- Windows local API, CLI, desktop control center and scheduler.
+- Local task state and bounded workspace operations.
+- Explicitly requested screenshots and a limited set of fixed application launches.
+- Optional local/online/hybrid text intelligence and foreground voice interaction.
+- Android companion with local planning, foreground actions, optional offline models and owner-controlled Hub pairing.
+- Optional, scoped Hub task integration; Hub is not required for standalone core operation.
 
-- Local API bound to 127.0.0.1 only; no LAN or public listener.
-- Random local bearer token and authenticated control endpoints.
+SIA is not a general-purpose remote shell, unrestricted automation framework, background surveillance service or arbitrary remote-control endpoint.
+
+## Windows capabilities
+
+### Local API and operator interface
+- FastAPI service bound to 127.0.0.1 only.
+- Cryptographically random local bearer token for authenticated control endpoints.
+- Desktop control center that can start and use the local API.
+- CLI commands for status, screenshots, application launch, task listing, scheduling and cancellation.
+- Deterministic Persian/English command parsing for a small allowlist; unknown commands are rejected.
+
+### Bounded device actions
 - Explicit screenshot capture saved locally.
-- Launch Notepad, Calculator, Explorer, the default browser on a blank page, or ChatGPT at its fixed official URL.
-- Schedule one of those app launches up to 30 days ahead.
+- Launch fixed aliases for Notepad, Calculator, Explorer, the default browser on a blank page, and ChatGPT at its fixed official URL.
+- Schedule an allowed application launch up to 30 days ahead.
 - List and cancel pending scheduled tasks.
-- Read and list UTF-8 files inside the dedicated Documents/MR_SIAVASH_EL_AGENT workspace; write and delete require explicit owner confirmation. Paths cannot escape the workspace, symlinks are rejected, and text payloads are limited to 1 MB.
-- List a bounded process inventory for the current Windows user only, without command lines or executable paths; gracefully stop only a small fixed allowlist of that user's applications after explicit owner confirmation. The API rechecks account ownership before stopping a process.
-- Desktop control center with task listing/cancellation and ISO-8601 scheduling.
-- A deterministic Persian/English command parser for a small allowlist (e.g. «اسکرین‌شات بگیر» and «برو داخل چت جی پی تی»); unknown commands are rejected.
-- CLI commands so everyday use does not require Swagger or custom scripts.
+- Read/list UTF-8 text files in the dedicated SIA workspace.
+- File writes and deletes require explicit owner confirmation; traversal and symlinks are rejected and file size is bounded.
+- Return a bounded process inventory for the current Windows user.
+- Request graceful close only for a small fixed allowlist of applications after explicit owner confirmation. No force-termination fallback is used.
 
-MR_SIAVASH_HUB_AI is the authority for device identity, scoped credentials, registry, revocation, task policy, and device health. The merged Windows task consumer polls only after the owner separately grants the exact executable action scope; heartbeat-only pairing never polls. `app.launch` is restricted to fixed aliases, while `screen.capture` additionally requires task-level owner confirmation. Android continues to claim tasks manually in the foreground and requires on-device approval. Live Staging, revocation/expiry, and physical-device acceptance remain release gates. Shared memory synchronization is not enabled. The workspace/process operations merged in PR #55 remain local and owner-confirmed; process closing sends `WM_CLOSE` to validated visible windows and never falls back to force termination.
+### Scheduling and recovery
+- Tasks use ISO-8601 timestamps with UTC offsets.
+- A task more than 24 hours overdue is marked missed instead of being unexpectedly launched.
+- A task found running after a process restart is marked as an unknown outcome and is not automatically replayed.
+- The runtime supervisor monitors the configured scheduler and optional Hub workers with bounded restart backoff.
+- Authenticated runtime diagnostics expose sanitized lifecycle information rather than secrets or process command lines.
 
-The local API exposes these owner-confirmed operations to trusted clients. The Telegram integration remains separately gated and must present an explicit confirmation step before file writes/deletes or process termination. No arbitrary PowerShell/Python payload is accepted; no remote input injection, clipboard collection, camera or microphone capture is provided by this feature set.
+### Text and voice interaction
+- Text modes include local, online and hybrid routing.
+- Local inference is the default and targets a loopback Ollama endpoint when configured.
+- Online/hybrid modes require explicit configuration and credentials stored through a supported OS credential store.
+- Provider requests have bounded inputs/timeouts and do not silently fall back from local/private requests to cloud.
+- Model output is untrusted text; it is not executed as shell, script or device-action instructions.
+- Optional Windows voice support is foreground/push-to-talk and depends on optional voice dependencies and local setup.
+
+## Android companion
+
+The Android module provides a constrained companion experience rather than a full mirror of Windows. Implemented source capabilities include:
+- Owner-initiated pairing with a Hub using a one-time pairing code.
+- Encrypted device credentials using Android Keystore-backed storage.
+- Periodic heartbeat scheduling subject to Android WorkManager and battery/network constraints.
+- Foreground, user-initiated opening of supported ChatGPT and browser aliases.
+- A local structured planner that validates proposed steps against a typed capability policy.
+- Separate owner confirmation for each executable step.
+- User-selected document preview through Android's system picker; no broad storage permission is required.
+- Optional offline model support, including native Whisper/GGUF runtime paths represented in the Android module.
+- Foreground push-to-talk voice interaction with runtime microphone permission.
+- Explicit task review before the supported Hub app.launch action.
+
+### Android constraints
+- No remote screenshot capture.
+- No arbitrary package, executable, shell command or unrestricted URL launch.
+- No background UI launch or unattended action execution.
+- Each supported plan step requires a separate owner confirmation.
+- Hub task claiming is foreground/manual and restricted to the exact paired device and granted scope.
+- Files selected through the system picker remain on-device and are not automatically attached to cloud requests.
+- Provider quotas, availability and data-use terms are external; do not submit confidential information to free-tier providers.
+
+See docs/android-quickstart.md, docs/ANDROID_OFFLINE_MODELS.md and docs/android-capability-architecture.md.
+
+## Optional Hub integration
+
+SIA can pair with MR_SIAVASH_HUB_AI, but local operation does not depend on it.
+- Pairing is heartbeat-only by default.
+- Device-advertised capabilities do not grant permission.
+- Windows task polling starts only after the owner separately grants app.launch or screen.capture.
+- Screenshot tasks require an additional task-level owner confirmation.
+- Android task claiming is manual and foreground-only; the supported remote action is a restricted app.launch flow with on-device approval.
+- Device/task identity, scopes, bounded leases and completion outcomes are validated.
+- Ambiguous or expired actions are not automatically replayed.
+- Shared memory synchronization is not enabled.
+
+Live Hub Staging pairing, scope revocation/expiry and end-to-end device acceptance are separate release gates. A merged connector or green CI does not prove those live flows.
+
+## Security boundaries
+
+The implementation intentionally excludes:
+- Arbitrary PowerShell, shell, Python or caller-supplied executable execution.
+- Caller-supplied executable paths or arbitrary navigation URLs.
+- Keystroke logging, clipboard collection, hidden screenshots, always-on microphone capture or camera capture.
+- Unrestricted file-system access or broad Android storage access.
+- Non-loopback exposure of the Windows local API.
+- Unattended purchases, publishing, messaging or other consequential external actions.
+- Silent provider escalation or automatic local-to-cloud fallback.
+
+Windows workspace writes/deletes and process-close requests require owner confirmation. Process closing sends a graceful window-close request and does not use a force-kill fallback. Android voice is foreground push-to-talk; no always-on wake-word listener is enabled.
+
+Read docs/SECURITY.md and docs/trust-provenance.md before enabling integrations.
 
 ## Requirements
 
-- Windows 11 recommended (Windows 10 may also work)
-- Python 3.11+
-- A signed-in desktop session for screenshots and interactive app launches
+### Windows
+- Windows 11 recommended; Windows 10 may work for supported operations.
+- Python 3.11 or newer.
+- A signed-in interactive desktop session for screenshots and GUI application launches.
+- Optional Ollama installation/model for local inference.
+- Optional audio devices and voice dependencies for voice interaction.
 
-## Install
+### Android
+- Android 8.0 (API 26) or newer.
+- Android Studio/JDK 17 and Android SDK 35 for local builds.
+- A reachable HTTPS Hub origin only if pairing is being tested.
 
-### Install from the verified Windows CI bundle
+## Install on Windows
 
-1. Download and extract the `mr-siavash-el-agent-windows-install.zip` artifact.
-2. Inside it, extract `MR_SIAVASH_EL_AGENT-Windows-Source.zip` into a folder.
-3. Open PowerShell in that extracted source folder and run:
-
-       Set-ExecutionPolicy -Scope Process Bypass
-       .\\install.ps1
-
-The bundle also includes the built `.whl` package. The supported first-run path above uses the source installer so it can create the virtual environment, install dependencies, initialize the local token, and create the desktop shortcut.
-
-Open PowerShell in the downloaded/cloned repository directory:
+Recommended repository setup:
 
     Set-ExecutionPolicy -Scope Process Bypass
     .\install.ps1
 
-The installer creates a virtual environment, installs the app, creates a local API token, and places a desktop shortcut that opens the control center. The token is printed once; keep it private.
+The installer creates the Python environment, installs the package, initializes the local token and creates a desktop shortcut. Keep the one-time displayed token private.
 
-If you prefer manual installation:
+Manual installation:
 
     py -3.11 -m venv .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install --upgrade pip
-    python -m pip install -e .
+    python -m pip install -e ".[dev]"
     python -m el_agent setup
 
-## Run
+Optional voice dependencies:
 
-Start the desktop control center (it starts the local API automatically if needed):
+    python -m pip install -e ".[voice]"
+
+## Run on Windows
+
+Start the desktop control center:
 
     .\.venv\Scripts\el-agent.exe gui
 
-Or run the API separately without the GUI:
+Or start the local API:
 
     .\.venv\Scripts\el-agent.exe serve
 
-In another PowerShell window, run commands from the repository directory:
+Useful CLI examples:
 
     .\.venv\Scripts\el-agent.exe status
     .\.venv\Scripts\el-agent.exe screenshot
@@ -79,157 +161,61 @@ In another PowerShell window, run commands from the repository directory:
     .\.venv\Scripts\el-agent.exe launch calculator
     .\.venv\Scripts\el-agent.exe launch chatgpt
     .\.venv\Scripts\el-agent.exe tasks
-
-Schedule an app launch using an ISO 8601 time that includes its UTC offset. Example:
-
-    .\.venv\Scripts\el-agent.exe schedule chatgpt --at "2026-11-21T14:00:00+04:00"
-
-Cancel a pending task:
-
     .\.venv\Scripts\el-agent.exe cancel TASK_ID
 
-### Scheduler recovery policy
+For scheduled launches, provide an ISO-8601 timestamp with an explicit offset:
 
-- Pending tasks execute when due, including after a short device restart/offline window.
-- A task more than 24 hours overdue is marked `missed` and is not launched unexpectedly.
-- A task left in `running` after a process restart is marked `unknown_outcome`; it is never replayed because the previous launch may already have taken effect.
-- Use `el-agent tasks` to inspect the final status. Unknown outcomes require owner review; the scheduler will not guess or retry.
+    .\.venv\Scripts\el-agent.exe schedule chatgpt --at "2026-12-23T14:00:00+03:30"
 
-## Text intelligence (Windows)
+## Build Android
 
-The Windows agent provides explicit `local`, `online`, and `hybrid` text-chat modes. Local is the default and uses Ollama at `127.0.0.1:11434`; online and hybrid require a separately configured API key and model ID.
+From the repository root:
 
-```powershell
-# Local only; no prompt is sent to a cloud provider
-el-agent chat --mode local "سلام، خودت را معرفی کن"
+    gradle --no-daemon :android:assembleDebug
 
-# Optional cloud API; configure the model ID and OS-stored key first
-$env:EL_AGENT_CLOUD_MODEL = "YOUR_ENABLED_API_MODEL_ID"
-el-agent provider-key set
-el-agent chat --mode online "Explain hybrid AI"
+The debug APK is produced under android/build/outputs/apk/debug/. A CI artifact is not the same as a signed production release.
 
-# Cloud-first with local Ollama fallback
-el-agent chat --mode hybrid "Compare local and cloud inference"
-el-agent ai-status
-```
+## Development and tests
 
-Online API usage may incur separate charges. Model output is plain text only and cannot execute tools, shell commands, or device actions. See [docs/PROVIDER_SETUP.md](docs/PROVIDER_SETUP.md).
-
-## Voice assistant (Windows push-to-talk)
-
-The first voice release is opt-in and local-only. It does not keep the microphone open, detect the wake word, or upload audio.
-
-See [docs/VOICE_SETUP.md](docs/VOICE_SETUP.md) for installation of optional audio packages and a Persian Vosk model. After setup, open the desktop GUI and use the Push-to-Talk panel. Only the existing fixed app-launch and explicit screenshot commands can execute; unsupported speech is rejected.
-
-Quick setup check:
-
-    el-agent voice-check
-
-The wake word «سیا» and optional cloud reasoning remain later phases.
-
-## Pair with MR_SIAVASH_HUB_AI (least-privilege device scopes)
-
-The Hub API must be deployed and reachable over HTTPS (HTTP is accepted only for localhost). Pairing is owner-initiated and the one-time code expires after five minutes.
-
-1. Get this installation's stable device ID and least-privilege pairing payload:
-
-       .\.venv\Scripts\el-agent.exe device-id
-
-2. In the same PowerShell session, set your Hub owner access token (do not commit it or paste it into source files):
-
-       $env:MRHUB_OWNER_TOKEN = "PASTE_OWNER_ACCESS_TOKEN"
-
-3. Create an owner-authorized pairing challenge. Replace the Hub origin and use the device ID printed in step 1:
-
-       $HubUrl = "https://YOUR-HUB-ORIGIN"
-       $Payload = @{
-         device_id = "PASTE_DEVICE_ID"
-         platform = "windows"
-         label = "Windows personal assistant"
-         advertised_capabilities = @("device.heartbeat")
-         # Pairing starts with heartbeat only. The merged Windows consumer polls only
-         # after the owner separately grants app.launch or screen.capture.
-         scopes = @("device.heartbeat")
-       } | ConvertTo-Json
-       $Challenge = Invoke-RestMethod -Uri "$HubUrl/devices/pairing-challenges" -Method Post -Headers @{ Authorization = "Bearer $env:MRHUB_OWNER_TOKEN" } -ContentType "application/json" -Body $Payload
-
-4. Pair locally. The command prompts for the short-lived code without echoing it:
-
-       .\.venv\Scripts\el-agent.exe pair --hub-url $HubUrl
-
-5. Check pairing and granted scope:
-
-       .\.venv\Scripts\el-agent.exe hub-status
-
-Once paired, the Windows client sends minimal heartbeat metadata by default. Windows task polling remains disabled until the owner separately grants `app.launch` or `screen.capture`; each screenshot task still requires owner confirmation. The bounded Windows consumer is merged in [PR #49](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_EL_AGENT/pull/49). Android's consumer is implemented and merged in [PR #25](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_EL_AGENT/pull/25): it claims tasks only after an explicit foreground tap and requires an on-device approve/reject dialog. Android accepts only ChatGPT/browser aliases and never accepts remote screenshots or background launches. Both consumers still require a deployed Hub API, live Staging round-trip, and physical-device acceptance.
-
-To disconnect, run el-agent unpair to remove local credentials, then revoke the device from the Hub owner device registry using DELETE /devices/{device_id}. Local unpairing alone does not revoke the Hub-side device record. If you later need to pair this installation again after revocation, run el-agent reset-device-id and type RESET; this creates a new device identity without changing any existing Hub audit history.
-
-Optional: start the local Agent automatically after this Windows user signs in (no administrator elevation required):
-
-    .\\install-startup.ps1
-
-Remove that startup task at any time with:
-
-    .\\uninstall-startup.ps1
-
-This startup option runs the loopback-only API in the background; it does not enable remote access. The API documentation is available locally at http://127.0.0.1:8765/docs.
-
-## Runtime diagnostics
-
-The local runtime supervises its scheduler, Hub heartbeat, and Hub task-consumer workers. Unexpected worker exits are restarted with bounded exponential backoff; normal application shutdown stops workers cleanly. Authenticated diagnostics are available at `GET /v1/runtime` using the local bearer token. The response contains only worker state, restart counts, timestamps, and exception class names; exception messages and credentials are never returned. A supervisor restart never replays a Hub action or external Android intent whose outcome may be unknown; those operations remain marked `UNKNOWN_OUTCOME` until an explicit owner review.
-
-```powershell
-$Token = Get-Content "$env:LOCALAPPDATA\\MR_SIAVASH_EL_AGENT\\api.token" -Raw
-Invoke-RestMethod -Uri "http://127.0.0.1:8765/v1/runtime" -Headers @{ Authorization = "Bearer $Token" }
-```
-
-## Read-only system diagnostics
-
-The owner can explicitly request a one-shot system snapshot with `el-agent system-status` or the authenticated loopback endpoint `GET /v1/system/status`. It reports OS family/release/architecture, logical CPU count and aggregate usage, RAM totals, system-volume capacity, aggregate network byte counters, and uptime. It does not collect hostnames, IP/MAC addresses, process command lines, clipboard, keyboard, camera or microphone data. No background telemetry or automatic upload is enabled.
-
-## Security boundaries
-
-- The local API is loopback-only; no inbound remote-control transport is exposed. The merged Windows Hub consumer is outbound-only, owner-scoped, capability-limited, heartbeat-only by default, and polls only after a separate action-scope grant; screenshot tasks require owner confirmation. The workspace/process endpoints merged in PR #55 remain local and owner-confirmed. Process closing uses a graceful `WM_CLOSE` request after account/PID identity checks and has no force-kill fallback. Android's task consumer is outbound-only, foreground-only, and gated on explicit on-device approval, Hub deployment and physical-device acceptance.
-- Every control endpoint requires bearer authentication.
-- Screenshot capture is explicit and files remain on the local device.
-- Application launch is restricted to fixed aliases; no arbitrary shell, script, executable path, arguments, or caller-supplied URL is executed.
-- Scheduled actions are limited to the same allowlist and are visible/cancellable.
-- No keystroke logging, hidden monitoring, credential extraction, unrestricted file access, or unattended external messages/publishing.
-- Run as the normal desktop user, not elevated administrator.
-
-## Android companion preview
-
-The native Android project is in `android/`. It adds stable per-installation identity, Android Keystore AES-GCM credential storage, owner-initiated Hub pairing, HTTPS-only Hub communication, short-lived token refresh, a WorkManager heartbeat, and explicit local ChatGPT/browser launch.
-
-### Planner and local models
-
-- The AI Planner creates bounded typed plans and validates every proposed operation on-device before an execution session is created.
-- The zero-cost-first online provider chain is Google Gemini API Free tier (`gemini-4-hydrogen`) followed by OpenRouter's free-model router (`openrouter/free`). Only locally saved keys are used; there is no paid-provider fallback, automatic upgrade, or credit purchase. The Google project must remain on the Free tier with billing disabled; the app cannot inspect billing settings. Provider quotas and privacy terms can change, and free-tier prompts may be used to improve provider services. Do not submit sensitive information.
-- Each execution step requires a separate owner confirmation and passes the Android capability policy. External intents remain pending until the owner returns and acknowledges the result; selected documents are read only after the Android system picker grants read access.
-- Optional offline Whisper and GGUF models can be imported from an owner-selected file into app-private storage. The importer enforces file-size bounds and container magic, but these structural checks are not a cryptographic authenticity guarantee. Use only model files from trusted sources.
-- Planner requests contain only the typed text prompt. Files, microphone audio, screenshots, Hub credentials, and local memory are excluded.
-
-### Voice and Hub task boundaries
-
-- Push-to-talk uses the device's on-device recognizer where supported; microphone permission is requested at runtime, each capture is bounded, and listening stops when the activity leaves the foreground. There is no always-on wake-word detection or cloud speech fallback.
-- A recognized call command only opens a confirmation dialog. A separate tap on **تماس** and Android's `CALL_PHONE` runtime permission are required before a call to the owner-selected contact can start.
-- Android can manually claim a Hub `app.launch` task from the Tools screen while the app is in the foreground. Each launch requires an explicit approve/reject dialog and supports only ChatGPT/browser. Android does **not** support remote screenshots, arbitrary app control, unattended background task execution, or shared memory.
-- Physical-device acceptance, Hub Staging round-trip, and revocation/expiry acceptance remain pending.
-
-Build a debug APK:
-```bash
-gradle --no-daemon :android:assembleDebug
-```
-The APK is written to `android/build/outputs/apk/debug/android-debug.apk` (the exact generated filename may include the module name). See [Android quick start](docs/android-quickstart.md) for pairing and installation notes.
-
-## Development
+Install development dependencies:
 
     python -m pip install -e ".[dev]"
-    python -m pytest
 
-See docs/ROADMAP.md and docs/SECURITY.md. CI tests Windows and Linux with Python 3.11, 3.12, 3.13 and 3.14.
+Run Python tests and lint:
 
-## Status
+    pytest
+    ruff check .
 
-Windows version 0.2.0 provides owner-initiated Hub pairing, rotating scoped device credentials, local-first text inference, and push-to-talk. The Windows install bundle is built and its CLI entry point is verified by the main-branch CI workflow. The Windows Hub task consumer is merged on main in PR #49. PR #55 merged the L15 runtime-supervision slice and owner-confirmed Windows workspace/process operations. Exact-head CI, security and Android build checks passed before merge; physical Windows/Android and live Hub Staging acceptance remain pending. Android companion preview 0.5.0 includes the merged foreground-only Hub `app.launch` consumer from PR #25, a reviewed AI planner, optional offline models, and explicit call confirmation. Hub Staging and physical-device acceptance remain pending.
+Build the Android debug variant:
+
+    gradle --no-daemon :android:assembleDebug
+
+Relevant CI workflows are under .github/workflows/ and include Python CI, Android build, Windows packaging, Scorecard and workflow-security checks.
+
+## Verification status and known gaps
+
+The repository contains automated API, CLI, security, scheduler, Hub-client, provider, credential-store, recovery and Android unit tests. The Windows task-consumer and Android foreground task-consumer code is present in main.
+
+The following remain separate acceptance items unless a newer dated record proves otherwise:
+1. Clean-install and interactive acceptance on a physical Windows 11 machine.
+2. Physical Android pairing, voice, document-picker, offline-model and task-review acceptance.
+3. Live Hub Staging pairing, scope grants, revocation, expiry and completion reconciliation.
+4. Live provider smoke tests using owner-configured credentials.
+5. Signed release packaging and update lifecycle beyond debug/CI artifacts.
+
+Do not infer a successful physical-device test from a passing unit test, successful build or merged pull request.
+
+## Repository map
+
+    src/el_agent/        Windows Python runtime, API, CLI, scheduler and integrations
+    android/             Android companion implementation and native model bindings
+    app/                 Android application module and confirmation activity
+    tests/               Python API, runtime, security, provider and recovery tests
+    docs/                Architecture, security, voice, Android and phase audit documents
+    .github/workflows/   CI, Android build, Windows package and security workflows
+    install.ps1          Windows installer
+    install-startup.ps1  Optional startup integration
+
+## License and attribution
+
+The Python package metadata declares MIT. Review repository notices and each bundled asset/model/third-party component before redistribution; their licenses may differ from the main package.
