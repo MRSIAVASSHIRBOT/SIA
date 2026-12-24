@@ -13,55 +13,78 @@ data class LocalNotificationPreview(
 )
 
 /**
- * Keeps a small volatile preview cache on this device only.
- * Notification text is never persisted, logged, or forwarded to an AI provider / Hub.
+ * Reads active notification previews only when the owner explicitly requests them.
+ * Notification text is never collected from passive notification callbacks, persisted,
+ * logged, or forwarded to an AI provider / Hub.
  */
-object LocalNotificationCache {
-    private const val MAX_ITEMS = 30
-    private val lock = Any()
-    private val items = ArrayDeque<LocalNotificationPreview>()
-
-    fun add(item: LocalNotificationPreview) {
-        synchronized(lock) {
-            items.removeAll { it.key == item.key }
-            items.addFirst(item)
-            while (items.size > MAX_ITEMS) items.removeLast()
-        }
-    }
-
-    fun recent(): List<LocalNotificationPreview> = synchronized(lock) { items.toList() }
-
-    fun clear() {
-        synchronized(lock) { items.clear() }
-    }
-}
-
 class ELAgentNotificationListenerService : NotificationListenerService() {
-    override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn == null || sbn.packageName == packageName) return
-        val extras = sbn.notification.extras ?: return
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        LocalNotificationRuntime.attach(this)
+    }
+
+    override fun onListenerDisconnected() {
+        LocalNotificationRuntime.detach(this)
+        super.onListenerDisconnected()
+    }
+
+    internal fun snapshotActiveNotifications(): List<LocalNotificationPreview> {
+        val active = runCatching { getActiveNotifications()?.asList().orEmpty() }
+            .getOrElse { return emptyList() }
+
+        return active.asSequence()
+            .filter { it.packageName != packageName }
+            .mapNotNull(::toPreview)
+            .sortedByDescending { it.postedAt }
+            .take(MAX_ITEMS)
+            .toList()
+    }
+
+    private fun toPreview(sbn: StatusBarNotification): LocalNotificationPreview? {
+        val extras = sbn.notification?.extras ?: return null
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.take(120).orEmpty()
         val text = (
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT)
         )?.toString()?.take(420).orEmpty()
-        if (title.isBlank() && text.isBlank()) return
+        if (title.isBlank() && text.isBlank()) return null
+
         val label = runCatching {
             val info = packageManager.getApplicationInfo(sbn.packageName, 0)
             packageManager.getApplicationLabel(info).toString().take(80)
         }.getOrDefault(sbn.packageName)
-        LocalNotificationCache.add(
-            LocalNotificationPreview(
-                key = sbn.key,
-                appLabel = label,
-                title = title.ifBlank { "اعلان" },
-                text = text,
-                postedAt = sbn.postTime
-            )
+
+        return LocalNotificationPreview(
+            key = sbn.key,
+            appLabel = label,
+            title = title.ifBlank { "اعلان" },
+            text = text,
+            postedAt = sbn.postTime
         )
     }
 
-    override fun onListenerDisconnected() {
-        super.onListenerDisconnected()
+    companion object {
+        private const val MAX_ITEMS = 30
+    }
+}
+
+object LocalNotificationRuntime {
+    @Volatile private var activeService: ELAgentNotificationListenerService? = null
+
+    internal fun attach(service: ELAgentNotificationListenerService) {
+        activeService = service
+    }
+
+    internal fun detach(service: ELAgentNotificationListenerService) {
+        if (activeService === service) activeService = null
+    }
+
+    /**
+     * Returns null when Android has not connected the granted listener yet.
+     * The snapshot is created only for an explicit owner request.
+     */
+    fun snapshot(): List<LocalNotificationPreview>? {
+        val service = activeService ?: return null
+        return runCatching { service.snapshotActiveNotifications() }.getOrNull()
     }
 }
