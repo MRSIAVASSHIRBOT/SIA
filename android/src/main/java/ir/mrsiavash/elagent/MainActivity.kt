@@ -2403,26 +2403,33 @@ class MainActivity : Activity() {
         if (!isNotificationListenerEnabled()) {
             showOwnerDisclosure(
                 "فعال‌سازی دسترسی اعلان‌ها",
-                "اعلان‌ها ممکن است حاوی پیام خصوصی باشند. EL_AGENT فقط پس از فرمان تو پیش‌نمایش آخرین اعلان‌ها را روی همین گوشی نشان می‌دهد و آن‌ها را به مدل یا Hub نمی‌فرستد.",
+                "متن اعلان‌ها ممکن است حاوی پیام خصوصی باشد. EL_AGENT فقط وقتی صریحاً فرمان نمایش اعلان‌ها را می‌دهی، فهرست اعلان‌های فعال فعلی Android را می‌خواند و روی همین گوشی نشان می‌دهد. متن اعلان‌ها در پس‌زمینه جمع‌آوری یا ذخیره نمی‌شوند و به مدل یا Hub فرستاده نمی‌شوند.",
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             )
             return "برای دیدن اعلان‌ها، دسترسی اعلان‌ها را در تنظیمات Android فعال کن."
         }
-        val items = LocalNotificationCache.recent()
+        val items = LocalNotificationRuntime.snapshot()
+        if (items == null) {
+            AlertDialog.Builder(this)
+                .setTitle("سرویس اعلان‌ها آماده نیست")
+                .setMessage("Android هنوز سرویس اعلان‌های EL_AGENT را متصل نکرده است. کمی بعد دوباره فرمان نمایش اعلان‌ها را اجرا کن.")
+                .setPositiveButton("بستن", null)
+                .show()
+            return "سرویس اعلان‌ها هنوز آماده نیست؛ هیچ پیش‌نمایشی خوانده نشد."
+        }
         val message = if (items.isEmpty()) {
-            "اعلان تازه‌ای در حافظهٔ موقت EL_AGENT موجود نیست. سرویس فقط اعلان‌های جدید پس از فعال‌سازی را ثبت می‌کند."
+            "در حال حاضر اعلان فعالی برای پیش‌نمایش در Android وجود ندارد."
         } else {
             items.take(12).joinToString("\n\n") { item ->
                 "${item.appLabel} · ${item.title}\n${item.text}"
             }
         }
         AlertDialog.Builder(this)
-            .setTitle("اعلان‌های اخیر · فقط روی دستگاه")
+            .setTitle("اعلان‌های فعال · فقط روی دستگاه")
             .setMessage(message)
             .setPositiveButton("بستن", null)
-            .setNeutralButton("پاک‌کردن پیش‌نمایش‌ها") { _, _ -> LocalNotificationCache.clear(); setStatus("پیش‌نمایش‌های موقت اعلان پاک شدند.") }
             .show()
-        return "اعلان‌های اخیر در پنجرهٔ محلی نمایش داده شدند."
+        return "اعلان‌های فعال با درخواست صریح، فقط در همین گوشی نمایش داده شدند."
     }
 
     private fun appSearchTerms(target: String): List<String> {
