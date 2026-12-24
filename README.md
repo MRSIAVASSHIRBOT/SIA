@@ -81,6 +81,12 @@ See docs/android-quickstart.md, docs/ANDROID_OFFLINE_MODELS.md and docs/android-
 
 ## Optional Hub integration
 
+Merged integration status on main:
+- The bounded outbound Windows Hub task consumer is merged into main (PR #49). Pairing is heartbeat-only by default; polling starts only after the owner separately grants `app.launch` or `screen.capture`.
+- The foreground-only owner-approved Hub `app.launch` consumer is merged for Android (PR #25).
+- The L15 runtime-supervision slice and owner-confirmed Windows workspace/process operations are merged in PR #55.
+- Live Hub Staging and physical-device acceptance remain pending.
+
 SIA can pair with MR_SIAVASH_HUB_AI, but local operation does not depend on it.
 - Pairing is heartbeat-only by default.
 - Device-advertised capabilities do not grant permission.
@@ -104,7 +110,7 @@ The implementation intentionally excludes:
 - Unattended purchases, publishing, messaging or other consequential external actions.
 - Silent provider escalation or automatic local-to-cloud fallback.
 
-Windows workspace writes/deletes and process-close requests require owner confirmation. Process closing sends a graceful window-close request and does not use a force-kill fallback. Android voice is foreground push-to-talk; no always-on wake-word listener is enabled.
+Windows workspace writes/deletes and process-close requests require owner confirmation. Process closing sends `WM_CLOSE` only to visible, allowlisted application windows and does not use a force-kill fallback. Android voice is foreground push-to-talk; no always-on wake-word listener is enabled.
 
 Read docs/SECURITY.md and docs/trust-provenance.md before enabling integrations.
 
