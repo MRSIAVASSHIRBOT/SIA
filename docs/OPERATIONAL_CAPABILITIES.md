@@ -34,7 +34,7 @@ The Android build uses explicit owner-controlled access paths. It does not reque
 - Per-permission requests for microphone, contacts, phone calls, and notifications.
 - A permission center linking to Android's Accessibility, Notification Listener, modify-system-settings, usage-access, notification-policy, and exact-alarm screens.
 - Accessibility navigation limited to explicit owner commands: Back, Home, Recents, Notifications, Quick Settings, and vertical scrolling. The service does not retrieve window content, inspect UI text, or click arbitrary controls.
-- Notification previews held in a bounded in-memory cache on the device. They are not written to disk, sent to an AI provider, or sent to the Hub.
+- Notification preview text is read from Android's currently active notifications only after an explicit owner request. The service does not collect notification text in passive callbacks or keep a background cache; the requested snapshot is displayed only on-device and is not written to disk, sent to an AI provider, or sent to the Hub.
 - Media volume control and, after owner-granted WRITE_SETTINGS access, screen brightness control.
 - Wi-Fi, internet, Bluetooth, and volume settings panels. These open Android UI; they do not bypass platform restrictions to toggle protected radios.
 
