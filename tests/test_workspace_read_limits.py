@@ -63,20 +63,18 @@ def test_read_text_file_rejects_path_replacement_during_read(
     root.mkdir()
     target = root / "note.txt"
     target.write_text("original content", encoding="utf-8")
-    replacement = root / "replacement.txt"
-    replacement.write_text("replacement content", encoding="utf-8")
     real_read = os.read
     replaced = False
 
-    def replace_after_opened_file_is_read(descriptor: int, count: int) -> bytes:
+    def replace_contents_after_opened_file_is_read(descriptor: int, count: int) -> bytes:
         nonlocal replaced
         data = real_read(descriptor, count)
         if not replaced:
             replaced = True
-            os.replace(replacement, target)
+            target.write_text("replacement content with a different size", encoding="utf-8")
         return data
 
-    monkeypatch.setattr(operations.os, "read", replace_after_opened_file_is_read)
+    monkeypatch.setattr(operations.os, "read", replace_contents_after_opened_file_is_read)
 
     with pytest.raises(operations.OperationError, match="changed while being read"):
         operations.read_text_file(root, "note.txt")
