@@ -5,12 +5,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_readme_distinguishes_merged_windows_and_android_task_consumers() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "bounded outbound Windows Hub task consumer is merged into main (PR #49)" in readme
+    assert "bounded outbound Windows KHERADVAR task consumer is merged into main (PR #49)" in readme
     assert "Pairing is heartbeat-only by default" in readme
     assert "polling starts only after the owner separately grants" in readme
-    assert "foreground-only owner-approved Hub `app.launch` consumer" in readme
+    assert "foreground-only owner-approved KHERADVAR `app.launch` consumer" in readme
     assert "L15 runtime-supervision slice and owner-confirmed Windows workspace/process operations are merged in PR #55" in readme
-    assert "Live Hub Staging and physical-device acceptance remain pending" in readme
+    assert "Live KHERADVAR Staging and physical-device acceptance remain pending" in readme
 
 
 def test_android_quickstart_records_merged_consumer_and_pending_device_acceptance() -> None:
@@ -24,7 +24,7 @@ def test_android_quickstart_records_merged_consumer_and_pending_device_acceptanc
 
 def test_roadmap_records_merged_windows_consumer_without_claiming_live_acceptance() -> None:
     roadmap = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
-    assert "Android Hub task consumer — merged foreground preview" in roadmap
+    assert "Android KHERADVAR task consumer — merged foreground preview" in roadmap
     assert "Windows also has a merged bounded outbound consumer (PR #49)" in roadmap
     assert "starts heartbeat-only and polls only after" in roadmap
     assert "L15 runtime-supervision slice and owner-approved Windows workspace/process operations were merged in PR #55" in roadmap
