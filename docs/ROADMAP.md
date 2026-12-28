@@ -23,8 +23,8 @@
 - [x] Short-lived scoped credentials, device registry, and revocation
 - [x] Outbound heartbeat and Hub audit correlation
 - [x] Implement bounded Hub task-dispatch provider API with expiry, idempotency, cancellation, owner-scoped leases, and ambiguous-outcome reconciliation. Android has a merged manual foreground-only `app.launch` consumer. The Windows Python Hub client remains heartbeat-only by default; Windows also has a merged bounded outbound consumer (PR #49), which starts heartbeat-only and polls only after the owner separately grants `app.launch` or `screen.capture`; screenshot tasks additionally require owner confirmation. PR #55 merged the Windows L15 supervision slice and owner-approved local workspace/process operations; physical device acceptance remains open.
-- [ ] Live Hub Staging round-trip, credential revocation/expiry, and physical-device acceptance
-- [ ] Shared memory through Hub APIs only
+- [ ] Live KHERADVAR Staging round-trip, credential revocation/expiry, and physical-device acceptance
+- [ ] Shared memory through KHERADVAR APIs only
 
 ## Platform expansion
 - [x] Android native companion preview: Kotlin app, Keystore-backed credentials, owner pairing, heartbeat, and allowlisted app launch (Android CI passed; physical-device acceptance pending)
@@ -44,7 +44,7 @@
 
 The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed Hub action; Hub lease expiry remains authoritative for ambiguous remote outcomes.
 
-Automated Windows CI validates the Windows code path and installer syntax, but does not install or exercise this Agent on the owner's physical Windows device. Clean-install, credential-vault, microphone, scheduler restart, and live Hub Staging checks remain physical acceptance gates.
+Automated Windows CI validates the Windows code path and installer syntax, but does not install or exercise this Agent on the owner's physical Windows device. Clean-install, credential-vault, microphone, scheduler restart, and live KHERADVAR Staging checks remain physical acceptance gates.
 
 ## Voice intelligence
 - [x] Windows push-to-talk: local Vosk speech-to-text, allowlisted intent routing, and local TTS (4/4 CI matrix jobs pass; physical microphone acceptance pending)
@@ -122,9 +122,9 @@ Execution state is intentionally in-memory only in this increment. Persisted aud
 - [x] Separate approve/reject dialog for each supported ChatGPT/browser launch.
 - [x] Lease, execution-deadline, and no-replay handling for ambiguous outcomes.
 - [x] Unit tests for deadline boundaries, Android task-policy decisions, claim/result parsing, device binding and credential/unpair races.
-- [ ] Live Hub Staging round-trip, revocation/expiry, and physical-device acceptance.
+- [ ] Live KHERADVAR Staging round-trip, revocation/expiry, and physical-device acceptance.
 
-The Windows Hub consumer is merged into main in PR #49. The L15 runtime-supervision slice and owner-approved Windows workspace/process operations were merged in PR #55. Neither implementation has passed live Hub Staging, revocation/expiry, or physical-device acceptance. The local Windows scheduler remains distinct from Hub task relay.
+The Windows KHERADVAR consumer is merged into main in PR #49. The L15 runtime-supervision slice and owner-approved Windows workspace/process operations were merged in PR #55. Neither implementation has passed live KHERADVAR Staging, revocation/expiry, or physical-device acceptance. The local Windows scheduler remains distinct from KHERADVAR task relay.
 
 
 ## Phase inventory audit (2026-12-12)
