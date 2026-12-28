@@ -7,7 +7,7 @@
 
 ## Product boundary
 
-This repository remains the authoritative source for its own source tree, dependencies, build outputs, data and release process. The HUB trust-provenance program coordinates shared identity conventions, evidence schemas, signing tools, and portfolio-wide audit policy. It does not transfer this product's authorship, ownership, operational responsibility or legal obligations to HUB.
+This repository remains the authoritative source for its own source tree, dependencies, build outputs, data and release process. The KHERADVAR Trust & Provenance program coordinates shared identity conventions, evidence schemas, signing tools, and portfolio-wide audit policy. It does not transfer this product's authorship, ownership, operational responsibility or legal obligations to KHERADVAR.
 
 ## Minimum repository controls
 
@@ -22,4 +22,4 @@ This repository remains the authoritative source for its own source tree, depend
 
 This documentation change does not create a signed release, attest a production deployment, approve any license, clear a trademark, or change repository settings. The product maintainer must add a product-specific build-and-attestation workflow for the actual distributable output (including platform signing where applicable), run it on a reviewed release candidate, and archive exact-source/artifact evidence.
 
-For cross-product phase status, legal gates and key custody, use the canonical HUB audit and registries linked above.
+For cross-product phase status, legal gates and key custody, use the canonical KHERADVAR audit and registries linked above.
