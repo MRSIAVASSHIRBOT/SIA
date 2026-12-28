@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Portfolio alignment — 2026-11-27:** This roadmap is the EL_AGENT-owned local/device workstream D0–D14 in the [canonical four-product phase inventory](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/blob/main/docs/roadmap/FOUR_PRODUCT_TECHNICAL_PHASES.md). HUB is an optional integration; Windows/Android local operation remains an independent product requirement. Phase completion requires exact-main CI plus physical-device/operational acceptance where specified.
+> **Portfolio alignment — 2026-11-27:** This roadmap is the SIA-owned local/device workstream D0–D14 in the [canonical four-product phase inventory](https://github.com/MRSIAVASSHIRBOT/KHERADVAR/blob/main/docs/roadmap/FOUR_PRODUCT_TECHNICAL_PHASES.md). KHERADVAR is an optional integration; Windows/Android local operation remains an independent product requirement. Phase completion requires exact-main CI plus physical-device/operational acceptance where specified.
 
 
 ## Windows usable MVP
@@ -18,13 +18,13 @@
 - [x] Optional per-user Windows logon startup scripts with removal script
 - [ ] Live Windows 11 acceptance test
 
-## Hub integration
+## KHERADVAR integration
 - [x] Owner-initiated single-use device pairing
 - [x] Short-lived scoped credentials, device registry, and revocation
-- [x] Outbound heartbeat and Hub audit correlation
-- [x] Implement bounded Hub task-dispatch provider API with expiry, idempotency, cancellation, owner-scoped leases, and ambiguous-outcome reconciliation. Android has a merged manual foreground-only `app.launch` consumer. The Windows Python Hub client remains heartbeat-only by default; Windows also has a merged bounded outbound consumer (PR #49), which starts heartbeat-only and polls only after the owner separately grants `app.launch` or `screen.capture`; screenshot tasks additionally require owner confirmation. PR #55 merged the Windows L15 supervision slice and owner-approved local workspace/process operations; physical device acceptance remains open.
-- [ ] Live Hub Staging round-trip, credential revocation/expiry, and physical-device acceptance
-- [ ] Shared memory through Hub APIs only
+- [x] Outbound heartbeat and KHERADVAR audit correlation
+- [x] Implement bounded KHERADVAR task-dispatch provider API with expiry, idempotency, cancellation, owner-scoped leases, and ambiguous-outcome reconciliation. Android has a merged manual foreground-only `app.launch` consumer. The Windows Python KHERADVAR client remains heartbeat-only by default; Windows also has a merged bounded outbound consumer (PR #49), which starts heartbeat-only and polls only after the owner separately grants `app.launch` or `screen.capture`; screenshot tasks additionally require owner confirmation. PR #55 merged the Windows L15 supervision slice and owner-approved local workspace/process operations; physical device acceptance remains open.
+- [ ] Live KHERADVAR Staging round-trip, credential revocation/expiry, and physical-device acceptance
+- [ ] Shared memory through KHERADVAR APIs only
 
 ## Platform expansion
 - [x] Android native companion preview: Kotlin app, Keystore-backed credentials, owner pairing, heartbeat, and allowlisted app launch (Android CI passed; physical-device acceptance pending)
@@ -32,7 +32,7 @@
 - [ ] Cloud scheduling and online-device coordination
 ## Monitoring & recovery (L15)
 
-- [x] Supervise the Windows scheduler, Hub heartbeat, and Hub task-consumer workers.
+- [x] Supervise the Windows scheduler, KHERADVAR heartbeat, and KHERADVAR task-consumer workers.
 - [x] Restart unexpectedly exited workers with bounded exponential backoff.
 - [x] Coordinate worker shutdown through an application stop event.
 - [x] Expose authenticated, sanitized runtime worker diagnostics at `GET /v1/runtime`.
@@ -42,9 +42,9 @@
 - [ ] Perform physical Windows/Android runtime restart acceptance.
 - [x] Add opt-in, one-shot, read-only system metrics through the authenticated loopback API and CLI; no background collection or automatic upload.
 
-The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed Hub action; Hub lease expiry remains authoritative for ambiguous remote outcomes.
+The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed KHERADVAR action; KHERADVAR lease expiry remains authoritative for ambiguous remote outcomes.
 
-Automated Windows CI validates the Windows code path and installer syntax, but does not install or exercise this Agent on the owner's physical Windows device. Clean-install, credential-vault, microphone, scheduler restart, and live Hub Staging checks remain physical acceptance gates.
+Automated Windows CI validates the Windows code path and installer syntax, but does not install or exercise this Agent on the owner's physical Windows device. Clean-install, credential-vault, microphone, scheduler restart, and live KHERADVAR Staging checks remain physical acceptance gates.
 
 ## Voice intelligence
 - [x] Windows push-to-talk: local Vosk speech-to-text, allowlisted intent routing, and local TTS (4/4 CI matrix jobs pass; physical microphone acceptance pending)
@@ -116,15 +116,15 @@ The checkboxes above describe code/test coverage, not general Android permission
 Execution state is intentionally in-memory only in this increment. Persisted audit/recovery is a separate step and must retain the no-replay guarantee.
 
 
-## Android Hub task consumer — merged foreground preview
+## Android KHERADVAR task consumer — merged foreground preview
 
 - [x] Manual foreground-only task claiming with exact paired-device and `app.launch` scope binding.
 - [x] Separate approve/reject dialog for each supported ChatGPT/browser launch.
 - [x] Lease, execution-deadline, and no-replay handling for ambiguous outcomes.
 - [x] Unit tests for deadline boundaries, Android task-policy decisions, claim/result parsing, device binding and credential/unpair races.
-- [ ] Live Hub Staging round-trip, revocation/expiry, and physical-device acceptance.
+- [ ] Live KHERADVAR Staging round-trip, revocation/expiry, and physical-device acceptance.
 
-The Windows Hub consumer is merged into main in PR #49. The L15 runtime-supervision slice and owner-approved Windows workspace/process operations were merged in PR #55. Neither implementation has passed live Hub Staging, revocation/expiry, or physical-device acceptance. The local Windows scheduler remains distinct from Hub task relay.
+The Windows KHERADVAR consumer is merged into main in PR #49. The L15 runtime-supervision slice and owner-approved Windows workspace/process operations were merged in PR #55. Neither implementation has passed live KHERADVAR Staging, revocation/expiry, or physical-device acceptance. The local Windows scheduler remains distinct from KHERADVAR task relay.
 
 
 ## Phase inventory audit (2026-12-12)
