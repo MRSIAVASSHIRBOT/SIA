@@ -23,6 +23,32 @@ def test_read_text_file_returns_bounded_utf8_content(tmp_path: Path):
     }
 
 
+def test_read_text_file_accepts_exact_byte_limit(tmp_path: Path):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (root / "limit.txt").write_bytes(b"x" * operations.MAX_TEXT_BYTES)
+
+    result = operations.read_text_file(root, "limit.txt")
+
+    assert result["size_bytes"] == operations.MAX_TEXT_BYTES
+    assert len(result["content"]) == operations.MAX_TEXT_BYTES
+
+
+def test_read_text_file_rejects_symlink_targets(tmp_path: Path):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("outside workspace", encoding="utf-8")
+    link = root / "linked.txt"
+    try:
+        os.symlink(outside, link)
+    except OSError:
+        pytest.skip("symlink creation is not available on this runner")
+
+    with pytest.raises(operations.OperationError, match="Symbolic links|regular, non-linked"):
+        operations.read_text_file(root, "linked.txt")
+
+
 def test_read_text_file_rejects_oversized_file_before_reading(tmp_path: Path):
     root = tmp_path / "workspace"
     root.mkdir()
