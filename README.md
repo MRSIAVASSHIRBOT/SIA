@@ -83,7 +83,7 @@ See docs/android-quickstart.md, docs/ANDROID_OFFLINE_MODELS.md and docs/android-
 
 Merged integration status on main:
 - The bounded outbound Windows KHERADVAR task consumer is merged into main (PR #49). Pairing is heartbeat-only by default; polling starts only after the owner separately grants `app.launch` or `screen.capture`.
-- The foreground-only owner-approved Hub `app.launch` consumer is merged for Android (PR #25).
+- The foreground-only owner-approved KHERADVAR `app.launch` consumer is merged for Android (PR #25).
 - The L15 runtime-supervision slice and owner-confirmed Windows workspace/process operations are merged in PR #55.
 - Live KHERADVAR Staging and physical-device acceptance remain pending.
 
