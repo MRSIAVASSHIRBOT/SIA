@@ -18,11 +18,11 @@
 - [x] Optional per-user Windows logon startup scripts with removal script
 - [ ] Live Windows 11 acceptance test
 
-## Hub integration
+## KHERADVAR integration
 - [x] Owner-initiated single-use device pairing
 - [x] Short-lived scoped credentials, device registry, and revocation
-- [x] Outbound heartbeat and Hub audit correlation
-- [x] Implement bounded Hub task-dispatch provider API with expiry, idempotency, cancellation, owner-scoped leases, and ambiguous-outcome reconciliation. Android has a merged manual foreground-only `app.launch` consumer. The Windows Python Hub client remains heartbeat-only by default; Windows also has a merged bounded outbound consumer (PR #49), which starts heartbeat-only and polls only after the owner separately grants `app.launch` or `screen.capture`; screenshot tasks additionally require owner confirmation. PR #55 merged the Windows L15 supervision slice and owner-approved local workspace/process operations; physical device acceptance remains open.
+- [x] Outbound heartbeat and KHERADVAR audit correlation
+- [x] Implement bounded KHERADVAR task-dispatch provider API with expiry, idempotency, cancellation, owner-scoped leases, and ambiguous-outcome reconciliation. Android has a merged manual foreground-only `app.launch` consumer. The Windows Python KHERADVAR client remains heartbeat-only by default; Windows also has a merged bounded outbound consumer (PR #49), which starts heartbeat-only and polls only after the owner separately grants `app.launch` or `screen.capture`; screenshot tasks additionally require owner confirmation. PR #55 merged the Windows L15 supervision slice and owner-approved local workspace/process operations; physical device acceptance remains open.
 - [ ] Live KHERADVAR Staging round-trip, credential revocation/expiry, and physical-device acceptance
 - [ ] Shared memory through KHERADVAR APIs only
 
@@ -32,7 +32,7 @@
 - [ ] Cloud scheduling and online-device coordination
 ## Monitoring & recovery (L15)
 
-- [x] Supervise the Windows scheduler, Hub heartbeat, and Hub task-consumer workers.
+- [x] Supervise the Windows scheduler, KHERADVAR heartbeat, and KHERADVAR task-consumer workers.
 - [x] Restart unexpectedly exited workers with bounded exponential backoff.
 - [x] Coordinate worker shutdown through an application stop event.
 - [x] Expose authenticated, sanitized runtime worker diagnostics at `GET /v1/runtime`.
@@ -42,7 +42,7 @@
 - [ ] Perform physical Windows/Android runtime restart acceptance.
 - [x] Add opt-in, one-shot, read-only system metrics through the authenticated loopback API and CLI; no background collection or automatic upload.
 
-The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed Hub action; Hub lease expiry remains authoritative for ambiguous remote outcomes.
+The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed KHERADVAR action; Hub lease expiry remains authoritative for ambiguous remote outcomes.
 
 Automated Windows CI validates the Windows code path and installer syntax, but does not install or exercise this Agent on the owner's physical Windows device. Clean-install, credential-vault, microphone, scheduler restart, and live KHERADVAR Staging checks remain physical acceptance gates.
 
@@ -116,7 +116,7 @@ The checkboxes above describe code/test coverage, not general Android permission
 Execution state is intentionally in-memory only in this increment. Persisted audit/recovery is a separate step and must retain the no-replay guarantee.
 
 
-## Android Hub task consumer — merged foreground preview
+## Android KHERADVAR task consumer — merged foreground preview
 
 - [x] Manual foreground-only task claiming with exact paired-device and `app.launch` scope binding.
 - [x] Separate approve/reject dialog for each supported ChatGPT/browser launch.
