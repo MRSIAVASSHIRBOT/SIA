@@ -1492,9 +1492,9 @@ class MainActivity : Activity() {
     }
 
     /**
-     * A typed command submitted with the Execute button, or an exact final transcript
-     * from the foreground one-shot microphone session, is the user's explicit call intent.
-     * Android still controls the first-time CALL_PHONE runtime permission.
+     * A typed command or final voice transcript expresses call intent, but never
+     * substitutes for recipient confirmation. The explicit dialog is required
+     * immediately before the capability policy grants this external action.
      */
     private fun placeFatherCallFromExplicitCommand() {
         val number = store.fatherContactPhone()
@@ -1506,23 +1506,31 @@ class MainActivity : Activity() {
             return
         }
 
+        val contactName = store.fatherContactName().ifBlank { "پدر" }
         val actionId = java.util.UUID.randomUUID().toString()
-        val decision = CapabilityCatalog.evaluate(
-            CapabilityId.CALL_INITIATE,
-            ActionEffect.EXTERNAL_COMMUNICATION,
-            ActionContext(
-                actionId = actionId,
-                appInForeground = activityInForeground,
-                confirmedActionIds = setOf(actionId)
-            )
-        )
-        if (!decision.allowed) {
-            val message = "سیاست امنیتی تماس را نپذیرفت: " + decision.reason
-            setStatus(message)
-            voiceController.speak(message)
-            return
-        }
-        requestCallPermissionAndPlace(number)
+        AlertDialog.Builder(this)
+            .setTitle("تأیید تماس")
+            .setMessage("فرمان تماس دریافت شد. آیا می‌خواهی همین حالا با $contactName تماس بگیری؟")
+            .setNegativeButton("انصراف") { _, _ -> setStatus("تماس لغو شد.") }
+            .setPositiveButton("تماس") { _, _ ->
+                val decision = CapabilityCatalog.evaluate(
+                    CapabilityId.CALL_INITIATE,
+                    ActionEffect.EXTERNAL_COMMUNICATION,
+                    ActionContext(
+                        actionId = actionId,
+                        appInForeground = activityInForeground,
+                        confirmedActionIds = setOf(actionId)
+                    )
+                )
+                if (!decision.allowed) {
+                    val message = "سیاست امنیتی تماس را نپذیرفت: " + decision.reason
+                    setStatus(message)
+                    voiceController.speak(message)
+                    return@setPositiveButton
+                }
+                requestCallPermissionAndPlace(number, contactName)
+            }
+            .show()
     }
 
     /** The manual quick-call button keeps a separate recipient confirmation dialog. */
