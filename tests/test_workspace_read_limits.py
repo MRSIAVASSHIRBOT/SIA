@@ -106,6 +106,21 @@ def test_read_text_file_rejects_path_replacement_during_read(
         operations.read_text_file(root, "note.txt")
 
 
+def test_read_text_file_rejects_hard_linked_targets(tmp_path: Path):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("outside workspace", encoding="utf-8")
+    linked = root / "linked.txt"
+    try:
+        os.link(outside, linked)
+    except OSError:
+        pytest.skip("hard-link creation is not available on this runner")
+
+    with pytest.raises(operations.OperationError, match="regular, non-linked"):
+        operations.read_text_file(root, "linked.txt")
+
+
 def test_read_text_file_rejects_non_utf8_content(tmp_path: Path):
     root = tmp_path / "workspace"
     root.mkdir()
