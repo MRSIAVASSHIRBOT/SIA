@@ -129,15 +129,80 @@ def list_workspace(root: Path, limit: int = MAX_LIST_ITEMS) -> list[dict[str, An
 
 def read_text_file(root: Path, relative_path: str) -> dict[str, Any]:
     target = _safe_target(root, relative_path)
-    if not target.is_file():
-        raise FileNotFoundError("Workspace file not found.")
-    if target.stat().st_size > MAX_TEXT_BYTES:
-        raise OperationError("Workspace text file exceeds the 1 MB limit.")
     try:
-        content = target.read_text(encoding="utf-8")
+        path_metadata = target.lstat()
+    except FileNotFoundError as exc:
+        raise FileNotFoundError("Workspace file not found.") from exc
+    except OSError as exc:
+        raise OperationError("Workspace file cannot be inspected safely.") from exc
+
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    if (
+        not stat.S_ISREG(path_metadata.st_mode)
+        or stat.S_ISLNK(path_metadata.st_mode)
+        or bool(getattr(path_metadata, "st_file_attributes", 0) & reparse_flag)
+    ):
+        raise OperationError("Workspace target must be a regular, non-linked file.")
+
+    # Open the file once and enforce the byte cap while reading from that handle.
+    # A prior stat() followed by Path.read_text() leaves a race in which the file
+    # can grow after the size check and cause an unbounded allocation.
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(target, flags)
+    except FileNotFoundError as exc:
+        raise FileNotFoundError("Workspace file not found.") from exc
+    except OSError as exc:
+        raise OperationError("Workspace file cannot be opened safely.") from exc
+
+    try:
+        opened_metadata = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(opened_metadata.st_mode)
+            or (opened_metadata.st_dev, opened_metadata.st_ino)
+            != (path_metadata.st_dev, path_metadata.st_ino)
+        ):
+            raise OperationError("Workspace file identity changed while opening.")
+        if opened_metadata.st_size > MAX_TEXT_BYTES:
+            raise OperationError("Workspace text file exceeds the 1 MB limit.")
+
+        chunks: list[bytes] = []
+        total_bytes = 0
+        while total_bytes <= MAX_TEXT_BYTES:
+            chunk = os.read(descriptor, min(64 * 1024, MAX_TEXT_BYTES + 1 - total_bytes))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total_bytes += len(chunk)
+        if total_bytes > MAX_TEXT_BYTES:
+            raise OperationError("Workspace text file exceeds the 1 MB limit.")
+
+        after_metadata = os.fstat(descriptor)
+        try:
+            current_path_metadata = target.lstat()
+        except OSError as exc:
+            raise OperationError("Workspace file changed while being read.") from exc
+        if (
+            (after_metadata.st_dev, after_metadata.st_ino)
+            != (opened_metadata.st_dev, opened_metadata.st_ino)
+            or after_metadata.st_size != opened_metadata.st_size
+            or after_metadata.st_mtime_ns != opened_metadata.st_mtime_ns
+            or (current_path_metadata.st_dev, current_path_metadata.st_ino)
+            != (opened_metadata.st_dev, opened_metadata.st_ino)
+            or stat.S_ISLNK(current_path_metadata.st_mode)
+            or bool(getattr(current_path_metadata, "st_file_attributes", 0) & reparse_flag)
+        ):
+            raise OperationError("Workspace file changed while being read.")
+
+        raw_content = b"".join(chunks)
+    finally:
+        os.close(descriptor)
+
+    try:
+        content = raw_content.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise OperationError("Only UTF-8 text files can be read.") from exc
-    return {"path": relative_path, "content": content, "size_bytes": len(content.encode("utf-8"))}
+    return {"path": relative_path, "content": content, "size_bytes": len(raw_content)}
 
 
 def write_text_file(root: Path, relative_path: str, content: str) -> dict[str, Any]:
