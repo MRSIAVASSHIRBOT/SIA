@@ -31,7 +31,11 @@ The bounded Windows task consumer is merged on main in PR #49. Pairing starts he
 - Every step requires a separate owner confirmation. Document steps use Android's system picker and require a read URI grant before bounded local preview. External intents remain pending until the owner returns and acknowledges the outcome; failed or interrupted sessions are not replayed.
 - Optional offline Whisper/GGUF model files are imported into app-private storage with size and container-magic validation. These checks do not establish cryptographic authenticity; only trusted model files should be used.
 
-## Android voice and Hub task boundary
+## External communication confirmation
+
+Every call initiation requires a separate recipient confirmation dialog immediately before the call capability is granted. A typed command or voice transcript expresses intent only; neither is itself the final confirmation. Android's `CALL_PHONE` runtime permission remains an additional platform gate. The source-level regression test `MainActivityCallConfirmationSourceTest` guards against reintroducing a voice-command confirmation bypass.
+
+## Android voice and KHERADVAR task boundary
 
 - Voice capture is push-to-talk, foreground-only, and on-device. The app requests microphone permission at runtime, bounds each capture, and stops listening when the activity leaves the foreground. No always-on wake word or cloud speech fallback is enabled.
 - A call phrase opens a confirmation dialog. The owner must tap **تماس** and grant Android's `CALL_PHONE` runtime permission before a call to the previously selected contact can start.
