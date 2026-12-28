@@ -29,7 +29,7 @@ class HubClientError(RuntimeError):
 
 
 class _NoRedirectHandler(HTTPRedirectHandler):
-    """Reject redirects so bearer credentials remain bound to the configured Hub origin."""
+    """Reject redirects so bearer credentials remain bound to the configured KHERADVAR origin."""
 
     def redirect_request(self, request, file_pointer, code, message, headers, new_url):
         # Never follow cross-origin or same-origin redirects for authenticated
@@ -90,7 +90,7 @@ def validate_hub_url(value: str) -> str:
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in local_hosts):
         raise ValueError("KHERADVAR URL must use HTTPS; HTTP is allowed only for localhost.")
     if parsed.path not in ("", "/"):
-        raise ValueError("KHERADVAR URL must be the Hub origin without an API path.")
+        raise ValueError("KHERADVAR URL must be the KHERADVAR origin without an API path.")
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
@@ -332,7 +332,7 @@ def pair_device(hub_url: str, pairing_code: str) -> dict[str, object]:
         },
     )
     if result.get("device_id") != device_id:
-        raise HubClientError("Hub paired a different device identifier; credentials were not saved.")
+        raise HubClientError("KHERADVAR paired a different device identifier; credentials were not saved.")
     credentials = {
         "hub_url": base_url,
         "device_id": device_id,
@@ -379,20 +379,20 @@ def refresh_credentials_if_needed(credentials: dict[str, object]) -> dict[str, o
             current.get("device_id") != credentials.get("device_id")
             or current.get("hub_url") != credentials.get("hub_url")
         ):
-            raise HubClientError("Hub device identity changed during token refresh.")
+            raise HubClientError("KHERADVAR device identity changed during token refresh.")
         now = datetime.now(timezone.utc)
         try:
             access_expiry = datetime.fromisoformat(str(current["access_expires_at"]))
             refresh_expiry = datetime.fromisoformat(str(current["refresh_expires_at"]))
         except (KeyError, ValueError) as exc:
-            raise HubClientError("Local Hub credential expiry metadata is invalid.") from exc
+            raise HubClientError("Local KHERADVAR credential expiry metadata is invalid.") from exc
         if (
             access_expiry.tzinfo is None or access_expiry.utcoffset() is None
             or refresh_expiry.tzinfo is None or refresh_expiry.utcoffset() is None
         ):
-            raise HubClientError("Local Hub credential expiry metadata must include a timezone.")
+            raise HubClientError("Local KHERADVAR credential expiry metadata must include a timezone.")
         if refresh_expiry <= now:
-            raise HubClientError("Hub refresh credential expired; owner-initiated re-pairing is required.")
+            raise HubClientError("KHERADVAR refresh credential expired; owner-initiated re-pairing is required.")
         if access_expiry > now + timedelta(seconds=HEARTBEAT_REFRESH_WINDOW_SECONDS):
             return current
         return _refresh_credentials(current)
@@ -408,13 +408,13 @@ def heartbeat_once() -> dict[str, object]:
         access_expiry = datetime.fromisoformat(str(credentials["access_expires_at"]))
         refresh_expiry = datetime.fromisoformat(str(credentials["refresh_expires_at"]))
     except ValueError as exc:
-        raise HubClientError("Local Hub credential expiry metadata is invalid.") from exc
+        raise HubClientError("Local KHERADVAR credential expiry metadata is invalid.") from exc
     if access_expiry.tzinfo is None or refresh_expiry.tzinfo is None:
-        raise HubClientError("Local Hub credential expiry metadata must include a timezone.")
+        raise HubClientError("Local KHERADVAR credential expiry metadata must include a timezone.")
     if not isinstance(credentials.get("scopes"), list) or "device.heartbeat" not in credentials["scopes"]:
         raise HubClientError("Local KHERADVAR credentials do not include the required heartbeat scope.")
     if refresh_expiry <= now:
-        raise HubClientError("Hub refresh credential expired; owner-initiated re-pairing is required.")
+        raise HubClientError("KHERADVAR refresh credential expired; owner-initiated re-pairing is required.")
     if access_expiry <= now + timedelta(seconds=HEARTBEAT_REFRESH_WINDOW_SECONDS):
         credentials = refresh_credentials_if_needed(credentials)
 
