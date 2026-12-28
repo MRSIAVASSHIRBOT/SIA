@@ -140,6 +140,7 @@ def read_text_file(root: Path, relative_path: str) -> dict[str, Any]:
     if (
         not stat.S_ISREG(path_metadata.st_mode)
         or stat.S_ISLNK(path_metadata.st_mode)
+        or path_metadata.st_nlink > 1
         or bool(getattr(path_metadata, "st_file_attributes", 0) & reparse_flag)
     ):
         raise OperationError("Workspace target must be a regular, non-linked file.")
@@ -159,6 +160,7 @@ def read_text_file(root: Path, relative_path: str) -> dict[str, Any]:
         opened_metadata = os.fstat(descriptor)
         if (
             not stat.S_ISREG(opened_metadata.st_mode)
+            or opened_metadata.st_nlink > 1
             or (opened_metadata.st_dev, opened_metadata.st_ino)
             != (path_metadata.st_dev, path_metadata.st_ino)
         ):
@@ -187,9 +189,12 @@ def read_text_file(root: Path, relative_path: str) -> dict[str, Any]:
             != (opened_metadata.st_dev, opened_metadata.st_ino)
             or after_metadata.st_size != opened_metadata.st_size
             or after_metadata.st_mtime_ns != opened_metadata.st_mtime_ns
+            or after_metadata.st_ctime_ns != opened_metadata.st_ctime_ns
+            or after_metadata.st_nlink > 1
             or (current_path_metadata.st_dev, current_path_metadata.st_ino)
             != (opened_metadata.st_dev, opened_metadata.st_ino)
             or stat.S_ISLNK(current_path_metadata.st_mode)
+            or current_path_metadata.st_nlink > 1
             or bool(getattr(current_path_metadata, "st_file_attributes", 0) & reparse_flag)
         ):
             raise OperationError("Workspace file changed while being read.")
