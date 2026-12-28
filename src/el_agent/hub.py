@@ -25,7 +25,7 @@ CREDENTIAL_REFRESH_LOCK = threading.RLock()
 
 
 class HubClientError(RuntimeError):
-    """Raised when Hub pairing or device synchronization cannot complete."""
+    """Raised when KHERADVAR pairing or device synchronization cannot complete."""
 
 
 class _NoRedirectHandler(HTTPRedirectHandler):
@@ -115,7 +115,7 @@ def _request_json(
     except HTTPError as exc:
         raise HubClientError(f"Hub rejected the device request (HTTP {exc.code}).") from exc
     except (URLError, TimeoutError, OSError) as exc:
-        raise HubClientError("Hub is unreachable; check the Hub URL and network connection.") from exc
+        raise HubClientError("KHERADVAR is unreachable; check the KHERADVAR URL and network connection.") from exc
     try:
         result = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -175,7 +175,7 @@ def _save_credentials(credentials: dict[str, object]) -> None:
         except HubClientError:
             raise
         except Exception as exc:
-            raise HubClientError("Hub credentials could not be verified in Windows Credential Manager or legacy plaintext credentials could not be safely reconciled.") from exc
+            raise HubClientError("KHERADVAR credentials could not be verified in Windows Credential Manager or legacy plaintext credentials could not be safely reconciled.") from exc
         return
     path = credentials_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -202,7 +202,7 @@ def _validate_credential_record(result: dict[str, object]) -> dict[str, object]:
         "access_expires_at", "refresh_expires_at", "scopes",
     }
     if not required.issubset(result):
-        raise HubClientError("Local Hub credentials are incomplete.")
+        raise HubClientError("Local KHERADVAR credentials are incomplete.")
     try:
         hub_url = result["hub_url"]
         if not isinstance(hub_url, str) or validate_hub_url(hub_url) != hub_url:
@@ -233,7 +233,7 @@ def _validate_credential_record(result: dict[str, object]) -> dict[str, object]:
             if expiry.tzinfo is None or expiry.utcoffset() is None:
                 raise ValueError("Credential expiry timestamps must be timezone-aware.")
     except (ValueError, OSError, TypeError) as exc:
-        raise HubClientError("Local Hub credentials failed validation; no network request was sent.") from exc
+        raise HubClientError("Local KHERADVAR credentials failed validation; no network request was sent.") from exc
     return result
 
 
@@ -283,9 +283,9 @@ def _read_credentials_raw() -> dict[str, object] | None:
     try:
         result = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise HubClientError("Local Hub credentials are unreadable; do not delete or overwrite them automatically.") from exc
+        raise HubClientError("Local KHERADVAR credentials are unreadable; do not delete or overwrite them automatically.") from exc
     if not isinstance(result, dict):
-        raise HubClientError("Local Hub credentials have an invalid shape.")
+        raise HubClientError("Local KHERADVAR credentials have an invalid shape.")
     return result
 
 def load_credentials() -> dict[str, object] | None:
@@ -293,7 +293,7 @@ def load_credentials() -> dict[str, object] | None:
     if result is None:
         return None
     if not isinstance(result, dict):
-        raise HubClientError("Local Hub credentials have an invalid shape.")
+        raise HubClientError("Local KHERADVAR credentials have an invalid shape.")
     return _validate_credential_record(result)
 
 
@@ -308,7 +308,7 @@ def _delete_credentials() -> bool:
         except Exception as exc:
             # Do not remove a legacy recovery copy if Vault inspection/removal
             # failed. The caller must be told that unpair did not complete.
-            raise HubClientError("Could not remove Hub credentials from Windows Credential Manager.") from exc
+            raise HubClientError("Could not remove KHERADVAR credentials from Windows Credential Manager.") from exc
     path = credentials_path()
     if path.exists():
         path.unlink()
@@ -374,7 +374,7 @@ def refresh_credentials_if_needed(credentials: dict[str, object]) -> dict[str, o
     with CREDENTIAL_REFRESH_LOCK:
         current = load_credentials()
         if current is None:
-            raise HubClientError("Hub credentials disappeared during token refresh.")
+            raise HubClientError("KHERADVAR credentials disappeared during token refresh.")
         if (
             current.get("device_id") != credentials.get("device_id")
             or current.get("hub_url") != credentials.get("hub_url")
@@ -412,7 +412,7 @@ def heartbeat_once() -> dict[str, object]:
     if access_expiry.tzinfo is None or refresh_expiry.tzinfo is None:
         raise HubClientError("Local Hub credential expiry metadata must include a timezone.")
     if not isinstance(credentials.get("scopes"), list) or "device.heartbeat" not in credentials["scopes"]:
-        raise HubClientError("Local Hub credentials do not include the required heartbeat scope.")
+        raise HubClientError("Local KHERADVAR credentials do not include the required heartbeat scope.")
     if refresh_expiry <= now:
         raise HubClientError("Hub refresh credential expired; owner-initiated re-pairing is required.")
     if access_expiry <= now + timedelta(seconds=HEARTBEAT_REFRESH_WINDOW_SECONDS):
@@ -467,7 +467,7 @@ def reset_device_id() -> dict[str, object]:
     # Credentials may live in Windows Credential Manager rather than the
     # legacy JSON path. Validate both storage backends before changing identity.
     if load_credentials() is not None or credentials_path().exists():
-        raise HubClientError("Run unpair first; reset is blocked while local Hub credentials remain.")
+        raise HubClientError("Run unpair first; reset is blocked while local KHERADVAR credentials remain.")
     path = device_id_path()
     previous = path.read_text(encoding="utf-8").strip() if path.exists() else None
     if path.exists():
