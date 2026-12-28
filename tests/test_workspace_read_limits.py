@@ -73,7 +73,9 @@ def test_read_text_file_enforces_stream_limit_even_if_open_metadata_underreports
             st_dev=metadata.st_dev,
             st_ino=metadata.st_ino,
             st_size=0,
+            st_nlink=metadata.st_nlink,
             st_mtime_ns=metadata.st_mtime_ns,
+            st_ctime_ns=metadata.st_ctime_ns,
         )
 
     monkeypatch.setattr(operations.os, "fstat", underreport_size)
