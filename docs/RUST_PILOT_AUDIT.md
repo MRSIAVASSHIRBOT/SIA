@@ -28,7 +28,7 @@ The next valid step is target-device profiling and a repeatable baseline. A Rust
 | Workspace file operations | `src/el_agent/operations.py` | Bounded UTF-8 filesystem reads/writes, path validation, symlink/reparse-point checks and atomic replacement | Keep Python. File-system latency and OS checks dominate; current code has explicit bounds and security tests. |
 | System diagnostics | `src/el_agent/diagnostics.py` | Aggregate metrics collected through `psutil`; CPU sampling explicitly waits for a 0.1-second interval | Keep Python. Reimplementing the same sampling and OS metric calls in Rust does not remove the intentional sampling interval. |
 | Worker supervision | `src/el_agent/runtime.py` | asyncio lifecycle management, bounded restart backoff, thread hand-off and cancellation handling | Keep Python. This is orchestration rather than compute-heavy work. |
-| Local/cloud text providers and Hub client | `src/el_agent/providers.py`, `src/el_agent/hub.py` | HTTP requests, response parsing, credential-store access, timeouts and remote model/service latency | Keep Python. Network and remote-service time are expected to dominate; a Rust HTTP client would not make remote inference faster. |
+| Local/cloud text providers and KHERADVAR client | `src/el_agent/providers.py`, `src/el_agent/hub.py` | HTTP requests, response parsing, credential-store access, timeouts and remote model/service latency | Keep Python. Network and remote-service time are expected to dominate; a Rust HTTP client would not make remote inference faster. |
 | Windows speech | `src/el_agent/voice.py` | Python orchestration around optional SoundDevice/Vosk bindings and a local model | Do not rewrite without profiling recognition itself. The model/runtime, not orchestration syntax, is the likely dominant cost. |
 | Android LLM/STT | `android/src/main/cpp/native_llama.cpp`, `native_whisper.cpp` | Native C++ inference over pinned upstream engines | Keep the current native path. It is already outside the Python interpreter; replacing a thin JNI/C++ bridge with Rust has no demonstrated performance case. |
 
@@ -69,7 +69,7 @@ Record for each representative workload:
 
 Suggested initial protocol: 10 warm-up runs followed by at least 30 measured runs per workload, with the same device, inputs, configuration and background-load conditions for both implementations. Report raw samples or a privacy-safe aggregate summary alongside p50/p95. Separate cold-start from warm-run results.
 
-Use a Python profiler (for example `cProfile` or a sampling profiler) to identify Python CPU hotspots. For remote provider and Hub calls, separate client-side processing from network/service latency. For speech and local inference, measure model-load time and inference time separately.
+Use a Python profiler (for example `cProfile` or a sampling profiler) to identify Python CPU hotspots. For remote provider and KHERADVAR calls, separate client-side processing from network/service latency. For speech and local inference, measure model-load time and inference time separately.
 
 ## Proposed acceptance gate for a Rust spike
 
@@ -92,7 +92,7 @@ Any future System Engine must preserve SIA's current boundaries:
 - Preserve process identity/account checks and graceful-close-only behavior.
 - Preserve bounded request sizes, timeouts, file sizes and workspace confinement.
 - Do not expose credentials, model payloads, process command lines or file contents in diagnostics/logs.
-- Keep local operation independent from optional Hub/provider availability.
+- Keep local operation independent from optional KHERADVAR/provider availability.
 - Preserve unknown-outcome behavior; do not automatically replay ambiguous external actions.
 
 ## Recommended next execution step
