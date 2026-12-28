@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Portfolio alignment — 2026-11-27:** This roadmap is the EL_AGENT-owned local/device workstream D0–D14 in the [canonical four-product phase inventory](https://github.com/MRSIAVASSHIRBOT/KHERADVAR/blob/main/docs/roadmap/FOUR_PRODUCT_TECHNICAL_PHASES.md). KHERADVAR is an optional integration; Windows/Android local operation remains an independent product requirement. Phase completion requires exact-main CI plus physical-device/operational acceptance where specified.
+> **Portfolio alignment — 2026-11-27:** This roadmap is the SIA-owned local/device workstream D0–D14 in the [canonical four-product phase inventory](https://github.com/MRSIAVASSHIRBOT/KHERADVAR/blob/main/docs/roadmap/FOUR_PRODUCT_TECHNICAL_PHASES.md). KHERADVAR is an optional integration; Windows/Android local operation remains an independent product requirement. Phase completion requires exact-main CI plus physical-device/operational acceptance where specified.
 
 
 ## Windows usable MVP
@@ -42,7 +42,7 @@
 - [ ] Perform physical Windows/Android runtime restart acceptance.
 - [x] Add opt-in, one-shot, read-only system metrics through the authenticated loopback API and CLI; no background collection or automatic upload.
 
-The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed KHERADVAR action; Hub lease expiry remains authoritative for ambiguous remote outcomes.
+The supervisor is a lifecycle safety net, not proof that an external action succeeded. A worker restart never replays a claimed KHERADVAR action; KHERADVAR lease expiry remains authoritative for ambiguous remote outcomes.
 
 Automated Windows CI validates the Windows code path and installer syntax, but does not install or exercise this Agent on the owner's physical Windows device. Clean-install, credential-vault, microphone, scheduler restart, and live KHERADVAR Staging checks remain physical acceptance gates.
 
