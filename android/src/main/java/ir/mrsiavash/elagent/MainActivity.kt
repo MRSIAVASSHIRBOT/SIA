@@ -186,7 +186,7 @@ class MainActivity : Activity() {
         }
         root.addView(fatherContactStatus, fieldParams())
         hubUrl = EditText(this).apply {
-            hint = "Hub HTTPS address (https://...)"
+            hint = "KHERADVAR HTTPS address (https://...)"
             setTextColor(Color.WHITE)
             setHintTextColor(Color.rgb(142, 158, 180))
             setSingleLine(true)
@@ -201,7 +201,7 @@ class MainActivity : Activity() {
         root.addView(hubUrl, fieldParams())
         root.addView(pairingCode, fieldParams())
         root.addView(Button(this).apply {
-            text = "Pair with Hub"
+            text = "Pair with KHERADVAR"
             backgroundTintList = ColorStateList.valueOf(Color.rgb(62, 186, 154))
             setTextColor(Color.BLACK)
             setOnClickListener {
@@ -220,7 +220,7 @@ class MainActivity : Activity() {
             backgroundTintList = ColorStateList.valueOf(Color.rgb(62, 186, 154))
             setTextColor(Color.BLACK)
             setOnClickListener {
-                setBusy("Contacting Hub…")
+                setBusy("Contacting KHERADVAR…")
                 executor.execute {
                     runCatching { HubClient(store).heartbeat() }
                         .onSuccess { message -> runOnUiThread { setStatus(message) } }
@@ -229,7 +229,7 @@ class MainActivity : Activity() {
             }
         }, buttonParams())
         taskButton = Button(this).apply {
-            text = "Check Hub tasks"
+            text = "Check KHERADVAR tasks"
             backgroundTintList = ColorStateList.valueOf(Color.rgb(27, 35, 50))
             setTextColor(Color.rgb(104, 196, 218))
             setOnClickListener {
@@ -246,14 +246,14 @@ class MainActivity : Activity() {
                         taskButton.isEnabled = true
                         result.onSuccess { claim ->
                             if (!hub.isPaired()) {
-                                setStatus("Device was unpaired while checking Hub tasks. No approval will be shown; Hub will expire any unreported lease.")
+                                setStatus("Device was unpaired while checking KHERADVAR tasks. No approval will be shown; KHERADVAR will expire any unreported lease.")
                             } else if (claim == null) {
                                 setStatus("No supported app.launch task is queued, or an unsupported task was safely rejected.")
                             } else {
                                 showTaskApproval(claim)
                             }
                         }.onFailure { error ->
-                            setStatus(error.message ?: "Could not check Hub tasks.")
+                            setStatus(error.message ?: "Could not check KHERADVAR tasks.")
                         }
                     }
                 }
@@ -450,7 +450,7 @@ class MainActivity : Activity() {
                 HubCredentialLock.requestUnpair()
                 val unpairButton = view as Button
                 unpairButton.isEnabled = false
-                setBusy("Unpairing from Hub on this device…")
+                setBusy("Unpairing from KHERADVAR on this device…")
                 executor.execute {
                     val result = runCatching { HubClient(store).unpairLocally(requestAlreadyMarked = true) }
                     runOnUiThread {
@@ -481,7 +481,7 @@ class MainActivity : Activity() {
         root.addView(status, fieldParams())
         voiceController = LocalVoiceController(this, ::setStatus, ::handleVoiceTranscript, ::finishVoiceUi, ::handleVoicePartialTranscript)
         if (HubClient(store).isPaired()) {
-            setStatus("Paired with Hub. Periodic heartbeat is scheduled.")
+            setStatus("Paired with KHERADVAR. Periodic heartbeat is scheduled.")
             scheduleHeartbeat()
         }
         applyVisualRefresh(shell)
@@ -500,7 +500,7 @@ class MainActivity : Activity() {
                         val label = view.text?.toString().orEmpty()
                         val isPrimary = label.contains("🎙") || label.contains("ساخت برنامه") ||
                             label.contains("تأیید و اجرای") || label.contains("اجرا") ||
-                            label.contains("ذخیره امن") || label.contains("Pair with Hub")
+                            label.contains("ذخیره امن") || label.contains("Pair with KHERADVAR")
                         val isDanger = label.contains("حذف کلید") || label.contains("Unpair")
                         val top = when {
                             isDanger -> Color.rgb(100, 43, 54)
@@ -940,19 +940,19 @@ class MainActivity : Activity() {
     private fun showTaskApproval(claim: AndroidDeviceTaskClaim) {
         val appName = claim.app ?: "unknown"
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Hub task requires your approval")
+            .setTitle("KHERADVAR task requires your approval")
             .setMessage(
-                "The Hub has requested to open '$appName' on this device. " +
+                "The KHERADVAR has requested to open '$appName' on this device. " +
                     "Nothing will happen unless you approve this request. " +
                     "Execution must finish within ${claim.timeoutSeconds} seconds after approval."
             )
             .setPositiveButton("Approve and continue") { _, _ ->
                 if (!HubClient(store).isPaired()) {
-                    setStatus("Device was unpaired before approval. No app was opened; Hub will expire the task lease.")
+                    setStatus("Device was unpaired before approval. No app was opened; KHERADVAR will expire the task lease.")
                     return@setPositiveButton
                 }
                 if (!Instant.now().isBefore(claim.leaseExpiresAt)) {
-                    setStatus("The Hub task lease expired before approval. No app was opened; Hub will reconcile the outcome as unknown.")
+                    setStatus("The KHERADVAR task lease expired before approval. No app was opened; KHERADVAR will reconcile the outcome as unknown.")
                     return@setPositiveButton
                 }
                 val started = SystemClock.elapsedRealtime()
@@ -966,7 +966,7 @@ class MainActivity : Activity() {
                 }
                 val elapsed = SystemClock.elapsedRealtime() - started
                 if (launchResult.isSuccess) {
-                    setStatus("App launch requested. Reporting the outcome to Hub…")
+                    setStatus("App launch requested. Reporting the outcome to KHERADVAR…")
                     reportTaskOutcome(claim, true, null, elapsed)
                 } else {
                     setStatus("This app is unavailable on Android. Reporting failure…")
@@ -974,7 +974,7 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton("Reject") { _, _ ->
-                setStatus("Task rejected. Reporting the decision to Hub…")
+                setStatus("Task rejected. Reporting the decision to KHERADVAR…")
                 reportTaskOutcome(claim, false, "permission_denied", 0L)
             }
             .setOnCancelListener {
@@ -991,7 +991,7 @@ class MainActivity : Activity() {
         durationMs: Long
     ) {
         if (!HubClient(store).isPaired()) {
-            setStatus("Device was unpaired before the outcome report. Hub will reconcile the lease as unknown.")
+            setStatus("Device was unpaired before the outcome report. KHERADVAR will reconcile the lease as unknown.")
             return
         }
         if (!AndroidTaskPolicy.isWithinExecutionDeadline(durationMs, claim.timeoutSeconds)) {
@@ -999,7 +999,7 @@ class MainActivity : Activity() {
             return
         }
         if (!Instant.now().isBefore(claim.leaseExpiresAt)) {
-            setStatus("The Hub task lease expired. No outcome was replayed; Hub will reconcile it as unknown.")
+            setStatus("The KHERADVAR task lease expired. No outcome was replayed; KHERADVAR will reconcile it as unknown.")
             return
         }
         executor.execute {
@@ -1008,16 +1008,16 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         setStatus(
                             if (succeeded) {
-                                "Hub recorded the app-launch result (device-reported, not independently verified)."
+                                "KHERADVAR recorded the app-launch result (device-reported, not independently verified)."
                             } else {
-                                "Hub recorded the rejected or failed task."
+                                "KHERADVAR recorded the rejected or failed task."
                             }
                         )
                     }
                 }
                 .onFailure { error ->
                     runOnUiThread {
-                        setStatus("Could not report task outcome; Hub will expire the lease without replay: ${error.message}")
+                        setStatus("Could not report task outcome; KHERADVAR will expire the lease without replay: ${error.message}")
                     }
                 }
         }
