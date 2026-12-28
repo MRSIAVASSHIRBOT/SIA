@@ -1,7 +1,7 @@
 # Trust & Provenance Integration
 
-**Canonical policy:** [MR_SIAVASH TRUST & PROVENANCE](https://github.com/MRSIAVASSHIRBOT/MR_SIAVASH_HUB_AI/tree/main/docs/trust-provenance)  
-**Product:** `MR_SIAVASH_EL_AGENT`  
+**Canonical policy:** [MR_SIAVASH TRUST & PROVENANCE](https://github.com/MRSIAVASSHIRBOT/KHERADVAR/tree/main/docs/trust-provenance)  
+**Product:** `SIA`  
 **Product responsibility:** Local Windows and Android execution runtime  
 **Status:** Integrated by reference; product-specific artifact attestation and legal review remain open.
 
