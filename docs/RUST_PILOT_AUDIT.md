@@ -101,6 +101,28 @@ Run `python scripts/benchmark_system_ops.py` from the repository root on the rea
 
 Separately profile offline inference on a representative Android device, recording model-load and inference time independently. Profile full user-visible flows and select a Rust candidate only if a CPU profile shows a genuinely compute-bound hotspot. Until then, the technically correct SIA decision is **no production Rust migration**.
 
+
+
+## Hosted-runner baseline results (2026-12-28)
+
+The dedicated GitHub Actions workflow completed successfully and uploaded separate Linux and Windows reports. These results validate that the measurement helper ran and produced structured output; they are **not measurements from the owner's computer**.
+
+| Workload | Windows p50 | Windows p95 | Linux p50 | Linux p95 |
+|---|---:|---:|---:|---:|
+| System status | 103.541 ms | 104.329 ms | 100.647 ms | 101.076 ms |
+| Current-user process inventory | 11.426 ms | 12.348 ms | 20.728 ms | 22.624 ms |
+| Workspace list | 0.230 ms | 0.264 ms | 0.034 ms | 0.047 ms |
+| Read temporary 4 KiB file | 0.667 ms | 0.742 ms | 0.109 ms | 0.126 ms |
+| Write temporary 4 KiB file | 5.395 ms | 6.864 ms | 0.708 ms | 1.242 ms |
+
+The system-status workload includes the deliberate 100 ms `psutil.cpu_percent(interval=0.1)` sampling delay. Its roughly 100 ms wall time is therefore expected from the measurement design and is not a Python CPU hotspot. Process inventory and 4 KiB workspace operations also do not identify a compelling Rust candidate.
+
+Artifacts:
+- Windows report: `sia-python-baseline-windows.json` (GitHub Actions artifact ID `18014901835`).
+- Linux report: `sia-python-baseline-linux.json` (GitHub Actions artifact ID `18014459130`).
+
+The broader SIA CI workflow on this PR also encountered a pre-existing dependency-audit finding for Pillow 13.0.0 (CVE-2026-137940) in the main-line dependency set. This audit branch does not change Pillow or production dependencies; the separate existing security PR #69 addresses removal of the unused dependency. Do not attribute that failure to the benchmark helper.
+
 ## Sources inside this repository
 
 - `README.md`
