@@ -4,7 +4,7 @@
 
 ## Product objective
 
-MR_SIAVASH_EL_AGENT is a standalone personal agent for Windows and Android. It must remain useful when every external MR_SIAVASH service is unavailable, while exposing optional, explicitly configured integrations to other projects and providers.
+SIA is a standalone personal agent for Windows and Android. It must remain useful when every external MR_SIAVASH service is unavailable, while exposing optional, explicitly configured integrations to other projects and providers.
 
 The agent is not a thin client of KHERADVAR. KHERADVAR is one optional integration for device registry, policy distribution, task relay, and controlled synchronization. The agent's local runtime, settings, action policy, local memory, and core device tools must not require Hub.
 
@@ -102,7 +102,7 @@ Do not introduce arbitrary shell, scripts, arbitrary executable paths, unrestric
 - Local memory is the canonical usable store in standalone mode.
 - Separate preferences, episodic records, semantic knowledge, and task state; apply retention and deletion controls.
 - Cloud memory synchronization is opt-in, encrypted in transit and at rest, and must support conflict resolution and export.
-- Hub may be configured as a sync/registry adapter, but local reads and writes continue if Hub is disconnected.
+- KHERADVAR may be configured as a sync/registry adapter, but local reads and writes continue if KHERADVAR is disconnected.
 - The agent must not assume that another project owns its identity, local database, or runtime lifecycle.
 
 ## Cross-project integration
@@ -119,11 +119,11 @@ Each adapter is optional. Missing, revoked, incompatible, or offline integration
 The four-project integration is deliberately asymmetric and remains opt-in:
 
 ```text
-Public Website ── public link ──> Telegram Bot (EL_AI)
+Public FARASOO ── public link ──> Telegram Bot (DANIK)
                                       |
                               Cloudflare signed queue
                                       |
-                            Local EL_AI consumer
+                            Local DANIK consumer
                                       | scoped paired API
                                       v
                                   HUB core
@@ -134,16 +134,16 @@ Public Website ── public link ──> Telegram Bot (EL_AI)
                            EL_AGENT Windows / Android
 ```
 
-- The public Website is not an authenticated control plane. It may link to the Bot and public setup information, but it does not hold HUB credentials, query private memory, or directly access device APIs.
-- EL_AI is the Telegram-facing requestor. Its HUB pairing identifies the Telegram account and grants only explicitly selected integration scopes.
+- The public FARASOO is not an authenticated control plane. It may link to the Bot and public setup information, but it does not hold KHERADVAR credentials, query private memory, or directly access device APIs.
+- DANIK is the Telegram-facing requestor. Its KHERADVAR pairing identifies the Telegram account and grants only explicitly selected integration scopes.
 - EL_AGENT is paired separately as a device identity. A Telegram pairing never implies device pairing; HUB retains distinct credentials, scopes, and audit actors for the Telegram client and each device.
 - HUB PR #734 is merged on main and adds owner-scoped device metadata, fixed-alias app-launch, and task-status routes. The route requires three independent authorities: Telegram client scopes `devices:read` / `devices:run`, the owner's expiring HUB grants `device.registry.read` / `device.app_launch`, and the selected device's `app.launch` scope. The task repository rechecks owner grants inside the task-creation transaction.
-- EL_AI PR #318 contains the corresponding Telegram owner commands and HubClient integration, but remains unmerged because the HUB API has not been deployed and verified in a live configured HUB environment. The HUB product is local-first; GitHub main being updated is not proof that the owner's local HUB runtime is updated.
+- DANIK PR #318 contains the corresponding Telegram owner commands and HubClient integration, but remains unmerged because the HUB API has not been deployed and verified in a live configured KHERADVAR environment. The KHERADVAR product is local-first; GitHub main being updated is not proof that the owner's local KHERADVAR runtime is updated.
 - EL_AGENT's Windows task consumer and Android foreground-only `app.launch` consumer are merged in their respective mainline. Windows starts heartbeat-only and polls only after a separate owner grant. Android requires a foreground tap and on-device approval.
 - Queue acceptance is not execution evidence. A task may be queued, claimed, reported, expired, cancelled or have an unknown outcome. Never replay a task merely because its result was delayed.
 - No Telegram Worker receives device credentials. No shell, arbitrary command, screenshot, file, process or input-control route is exposed through this device bridge.
 
-**Acceptance still required:** update and start the owner's HUB runtime from current main; configure the matching Hub origin in EL_AI; pair the Telegram client and Windows/Android devices separately; grant only the needed scopes; verify a live staging round-trip, idempotent retry, revoked/expired grants, device unpair/revocation, task outcome reconciliation, and physical-device behavior. Until these steps pass, the integration is source/CI-complete only, not a live connected device-control service.
+**Acceptance still required:** update and start the owner's HUB runtime from current main; configure the matching Hub origin in DANIK; pair the Telegram client and Windows/Android devices separately; grant only the needed scopes; verify a live staging round-trip, idempotent retry, revoked/expired grants, device unpair/revocation, task outcome reconciliation, and physical-device behavior. Until these steps pass, the integration is source/CI-complete only, not a live connected device-control service.
 
 ## Platform responsibilities
 
