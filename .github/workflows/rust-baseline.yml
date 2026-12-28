@@ -1,0 +1,68 @@
+name: SIA Rust Baseline Benchmark
+
+on:
+  pull_request:
+    paths:
+      - "scripts/benchmark_system_ops.py"
+      - ".github/workflows/rust-baseline.yml"
+      - "src/el_agent/**"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sia-rust-baseline-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Python baseline / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install SIA and development dependencies
+        run: |
+          python -m pip install --upgrade pip "setuptools>=84.1.0" wheel
+          python -m pip install -e ".[dev]"
+
+      - name: Run bounded read-only baseline (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $report = & python scripts/benchmark_system_ops.py --warmups 10 --iterations 30
+          if ($LASTEXITCODE -ne 0) { throw "SIA benchmark failed with exit code $LASTEXITCODE" }
+          $report | Set-Content -Path artifacts/sia-python-baseline-windows.json -Encoding utf8
+          Get-Content artifacts/sia-python-baseline-windows.json -Raw | ConvertFrom-Json | Out-Null
+
+      - name: Run bounded read-only baseline (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          python scripts/benchmark_system_ops.py --warmups 10 --iterations 30 > artifacts/sia-python-baseline-linux.json
+          python -m json.tool artifacts/sia-python-baseline-linux.json > /dev/null
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sia-python-baseline-${{ runner.os }}
+          path: artifacts/*.json
+          if-no-files-found: error
+          retention-days: 14
