@@ -36,7 +36,7 @@ def test_security_docs_preserve_platform_specific_hub_task_boundaries() -> None:
     assert "Pairing starts heartbeat-only" in security
     assert "Windows does not poll until `app.launch` or `screen.capture` is separately granted" in security
     assert "Android's manual foreground-only `app.launch` consumer is also merged on main" in security
-    assert "Live Hub Staging, revocation/expiry, and physical-device acceptance remain release gates" in security
+    assert "Live KHERADVAR Staging, revocation/expiry, and physical-device acceptance remain release gates" in security
 
 
 def test_phase_audit_uses_current_main_and_keeps_physical_acceptance_open() -> None:
