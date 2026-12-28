@@ -438,7 +438,7 @@ class MainActivity : Activity() {
         root.addView(executionVerifyButton, buttonParams())
         root = settingsContent
         root.addView(TextView(this).apply {
-            text = "اتصال به MR_SIAVASH_HUB_AI"
+            text = "اتصال به KHERADVAR"
             textSize = 19f
             setTextColor(Color.rgb(95, 202, 176))
         }, fieldParams())
