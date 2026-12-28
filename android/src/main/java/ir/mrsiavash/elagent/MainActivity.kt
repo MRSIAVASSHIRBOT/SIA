@@ -235,7 +235,7 @@ class MainActivity : Activity() {
             setOnClickListener {
                 val hub = HubClient(store)
                 if (!hub.isPaired()) {
-                    setStatus("ابتدا دستگاه را با Hub جفت کن.")
+                    setStatus("ابتدا دستگاه را با KHERADVAR جفت کن.")
                     return@setOnClickListener
                 }
                 isEnabled = false
@@ -457,7 +457,7 @@ class MainActivity : Activity() {
                         unpairButton.isEnabled = true
                         result.onSuccess {
                             WorkManager.getInstance(this@MainActivity).cancelUniqueWork("el-agent-heartbeat")
-                            setStatus("Local credentials cleared. Revoke the device in Hub to fully disconnect.")
+                            setStatus("Local credentials cleared. Revoke the device in KHERADVAR to fully disconnect.")
                         }.onFailure { error ->
                             setStatus(error.message ?: "Local unpair failed; credentials were preserved.")
                         }
@@ -995,7 +995,7 @@ class MainActivity : Activity() {
             return
         }
         if (!AndroidTaskPolicy.isWithinExecutionDeadline(durationMs, claim.timeoutSeconds)) {
-            setStatus("مهلت اجرای وظیفه تمام شد؛ نتیجه نامشخص است و به Hub گزارش نمی‌شود. وظیفه دوباره اجرا نخواهد شد.")
+            setStatus("مهلت اجرای وظیفه تمام شد؛ نتیجه نامشخص است و به KHERADVAR گزارش نمی‌شود. وظیفه دوباره اجرا نخواهد شد.")
             return
         }
         if (!Instant.now().isBefore(claim.leaseExpiresAt)) {
