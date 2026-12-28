@@ -6,11 +6,11 @@
 
 MR_SIAVASH_EL_AGENT is a standalone personal agent for Windows and Android. It must remain useful when every external MR_SIAVASH service is unavailable, while exposing optional, explicitly configured integrations to other projects and providers.
 
-The agent is not a thin client of MR_SIAVASH_HUB_AI. Hub is one optional integration for device registry, policy distribution, task relay, and controlled synchronization. The agent's local runtime, settings, action policy, local memory, and core device tools must not require Hub.
+The agent is not a thin client of KHERADVAR. KHERADVAR is one optional integration for device registry, policy distribution, task relay, and controlled synchronization. The agent's local runtime, settings, action policy, local memory, and core device tools must not require Hub.
 
 ## Non-negotiable principles
 
-1. **Standalone by default:** installation, first run, local actions, local scheduler, local settings, and offline voice must work without Hub credentials, a cloud account, or another repository.
+1. **Standalone by default:** installation, first run, local actions, local scheduler, local settings, and offline voice must work without KHERADVAR credentials, a cloud account, or another repository.
 2. **Hybrid intelligence:** local and remote providers implement the same versioned interfaces. The user chooses local-only, online-preferred, or hybrid routing.
 3. **Explicit cloud consent:** no microphone stream, file, screenshot, contacts, notification, or conversation context is uploaded by default. Cloud STT receives only a bounded user-initiated utterance; cloud reasoning receives only the minimum text/context disclosed for that request.
 4. **No provider lock-in:** provider adapters are replaceable; API keys stay in OS-backed secret storage or a trusted backend, never in the Android APK or source control.
