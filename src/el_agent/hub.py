@@ -1,4 +1,4 @@
-"""Least-privilege client for owner-initiated MR_SIAVASH_HUB_AI device pairing."""
+"""Least-privilege client for owner-initiated KHERADVAR device pairing."""
 from __future__ import annotations
 
 import json
@@ -25,11 +25,11 @@ CREDENTIAL_REFRESH_LOCK = threading.RLock()
 
 
 class HubClientError(RuntimeError):
-    """Raised when Hub pairing or device synchronization cannot complete."""
+    """Raised when KHERADVAR pairing or device synchronization cannot complete."""
 
 
 class _NoRedirectHandler(HTTPRedirectHandler):
-    """Reject redirects so bearer credentials remain bound to the configured Hub origin."""
+    """Reject redirects so bearer credentials remain bound to the configured KHERADVAR origin."""
 
     def redirect_request(self, request, file_pointer, code, message, headers, new_url):
         # Never follow cross-origin or same-origin redirects for authenticated
@@ -83,14 +83,14 @@ def validate_hub_url(value: str) -> str:
     try:
         _ = parsed.port
     except ValueError as exc:
-        raise ValueError("Hub URL contains an invalid port.") from exc
+        raise ValueError("KHERADVAR URL contains an invalid port.") from exc
     if not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ValueError("Hub URL must contain a hostname and no credentials, query, or fragment.")
+        raise ValueError("KHERADVAR URL must contain a hostname and no credentials, query, or fragment.")
     local_hosts = {"localhost", "127.0.0.1", "::1"}
     if parsed.scheme != "https" and not (parsed.scheme == "http" and parsed.hostname in local_hosts):
-        raise ValueError("Hub URL must use HTTPS; HTTP is allowed only for localhost.")
+        raise ValueError("KHERADVAR URL must use HTTPS; HTTP is allowed only for localhost.")
     if parsed.path not in ("", "/"):
-        raise ValueError("Hub URL must be the Hub origin without an API path.")
+        raise ValueError("KHERADVAR URL must be the KHERADVAR origin without an API path.")
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
@@ -111,17 +111,17 @@ def _request_json(
         with urlopen(request, timeout=12) as response:
             raw = response.read(MAX_HUB_RESPONSE_BYTES + 1)
         if len(raw) > MAX_HUB_RESPONSE_BYTES:
-            raise HubClientError("Hub response exceeded the size limit.")
+            raise HubClientError("KHERADVAR response exceeded the size limit.")
     except HTTPError as exc:
-        raise HubClientError(f"Hub rejected the device request (HTTP {exc.code}).") from exc
+        raise HubClientError(f"KHERADVAR rejected the device request (HTTP {exc.code}).") from exc
     except (URLError, TimeoutError, OSError) as exc:
-        raise HubClientError("Hub is unreachable; check the Hub URL and network connection.") from exc
+        raise HubClientError("KHERADVAR is unreachable; check the KHERADVAR URL and network connection.") from exc
     try:
         result = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise HubClientError("Hub returned an invalid response.") from exc
+        raise HubClientError("KHERADVAR returned an invalid response.") from exc
     if not isinstance(result, dict):
-        raise HubClientError("Hub returned an unexpected response shape.")
+        raise HubClientError("KHERADVAR returned an unexpected response shape.")
     return result
 
 
@@ -140,7 +140,7 @@ def _validated_tokens(result: dict[str, object]) -> dict[str, object]:
         or not {"device.heartbeat"}.issubset(set(scopes))
         or not set(scopes).issubset({"device.heartbeat", "app.launch", "screen.capture"})
     ):
-        raise HubClientError("Hub returned invalid device credentials.")
+        raise HubClientError("KHERADVAR returned invalid device credentials.")
     now = datetime.now(timezone.utc)
     return {
         "access_token": access,
@@ -164,18 +164,18 @@ def _save_credentials(credentials: dict[str, object]) -> None:
             if legacy_path.exists():
                 legacy = json.loads(legacy_path.read_text(encoding="utf-8"))
                 if not isinstance(legacy, dict):
-                    raise HubClientError("Legacy Hub credential file has an invalid shape; it was preserved.")
+                    raise HubClientError("Legacy KHERADVAR credential file has an invalid shape; it was preserved.")
                 _validate_credential_record(legacy)
                 if (
                     legacy.get("device_id") != credentials.get("device_id")
                     or legacy.get("hub_url") != credentials.get("hub_url")
                 ):
-                    raise HubClientError("Legacy credentials belong to a different device or Hub; manual review is required.")
+                    raise HubClientError("Legacy credentials belong to a different device or KHERADVAR; manual review is required.")
                 legacy_path.unlink()
         except HubClientError:
             raise
         except Exception as exc:
-            raise HubClientError("Hub credentials could not be verified in Windows Credential Manager or legacy plaintext credentials could not be safely reconciled.") from exc
+            raise HubClientError("KHERADVAR credentials could not be verified in Windows Credential Manager or legacy plaintext credentials could not be safely reconciled.") from exc
         return
     path = credentials_path()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -202,11 +202,11 @@ def _validate_credential_record(result: dict[str, object]) -> dict[str, object]:
         "access_expires_at", "refresh_expires_at", "scopes",
     }
     if not required.issubset(result):
-        raise HubClientError("Local Hub credentials are incomplete.")
+        raise HubClientError("Local KHERADVAR credentials are incomplete.")
     try:
         hub_url = result["hub_url"]
         if not isinstance(hub_url, str) or validate_hub_url(hub_url) != hub_url:
-            raise ValueError("Hub URL is not canonical.")
+            raise ValueError("KHERADVAR URL is not canonical.")
         device_id = result["device_id"]
         canonical_device_id = str(UUID(str(device_id)))
         if canonical_device_id != device_id:
@@ -233,7 +233,7 @@ def _validate_credential_record(result: dict[str, object]) -> dict[str, object]:
             if expiry.tzinfo is None or expiry.utcoffset() is None:
                 raise ValueError("Credential expiry timestamps must be timezone-aware.")
     except (ValueError, OSError, TypeError) as exc:
-        raise HubClientError("Local Hub credentials failed validation; no network request was sent.") from exc
+        raise HubClientError("Local KHERADVAR credentials failed validation; no network request was sent.") from exc
     return result
 
 
@@ -248,7 +248,7 @@ def _read_credentials_raw() -> dict[str, object] | None:
                 if legacy_path.exists():
                     legacy = json.loads(legacy_path.read_text(encoding="utf-8"))
                     if not isinstance(legacy, dict):
-                        raise HubClientError("Legacy Hub credential file has an invalid shape.")
+                        raise HubClientError("Legacy KHERADVAR credential file has an invalid shape.")
                     _validate_credential_record(legacy)
                     if legacy != stored:
                         raise HubClientError("Windows vault and legacy credential file differ; manual review is required.")
@@ -262,7 +262,7 @@ def _read_credentials_raw() -> dict[str, object] | None:
             if legacy_path.exists():
                 legacy = json.loads(legacy_path.read_text(encoding="utf-8"))
                 if not isinstance(legacy, dict):
-                    raise HubClientError("Legacy Hub credential file has an invalid shape.")
+                    raise HubClientError("Legacy KHERADVAR credential file has an invalid shape.")
                 _validate_credential_record(legacy)
                 save_credentials(legacy)
                 migrated = load_credentials()
@@ -275,7 +275,7 @@ def _read_credentials_raw() -> dict[str, object] | None:
         except HubClientError:
             raise
         except Exception as exc:
-            raise HubClientError("Windows Credential Manager could not safely load or migrate Hub credentials.") from exc
+            raise HubClientError("Windows Credential Manager could not safely load or migrate KHERADVAR credentials.") from exc
 
     path = credentials_path()
     if not path.exists():
@@ -283,9 +283,9 @@ def _read_credentials_raw() -> dict[str, object] | None:
     try:
         result = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise HubClientError("Local Hub credentials are unreadable; do not delete or overwrite them automatically.") from exc
+        raise HubClientError("Local KHERADVAR credentials are unreadable; do not delete or overwrite them automatically.") from exc
     if not isinstance(result, dict):
-        raise HubClientError("Local Hub credentials have an invalid shape.")
+        raise HubClientError("Local KHERADVAR credentials have an invalid shape.")
     return result
 
 def load_credentials() -> dict[str, object] | None:
@@ -293,7 +293,7 @@ def load_credentials() -> dict[str, object] | None:
     if result is None:
         return None
     if not isinstance(result, dict):
-        raise HubClientError("Local Hub credentials have an invalid shape.")
+        raise HubClientError("Local KHERADVAR credentials have an invalid shape.")
     return _validate_credential_record(result)
 
 
@@ -308,7 +308,7 @@ def _delete_credentials() -> bool:
         except Exception as exc:
             # Do not remove a legacy recovery copy if Vault inspection/removal
             # failed. The caller must be told that unpair did not complete.
-            raise HubClientError("Could not remove Hub credentials from Windows Credential Manager.") from exc
+            raise HubClientError("Could not remove KHERADVAR credentials from Windows Credential Manager.") from exc
     path = credentials_path()
     if path.exists():
         path.unlink()
@@ -332,7 +332,7 @@ def pair_device(hub_url: str, pairing_code: str) -> dict[str, object]:
         },
     )
     if result.get("device_id") != device_id:
-        raise HubClientError("Hub paired a different device identifier; credentials were not saved.")
+        raise HubClientError("KHERADVAR paired a different device identifier; credentials were not saved.")
     credentials = {
         "hub_url": base_url,
         "device_id": device_id,
@@ -359,7 +359,7 @@ def _refresh_credentials(credentials: dict[str, object]) -> dict[str, object]:
         },
     )
     if result.get("device_id") != credentials["device_id"]:
-        raise HubClientError("Hub returned credentials for a different device.")
+        raise HubClientError("KHERADVAR returned credentials for a different device.")
     updated = {
         "hub_url": credentials["hub_url"],
         "device_id": credentials["device_id"],
@@ -374,25 +374,25 @@ def refresh_credentials_if_needed(credentials: dict[str, object]) -> dict[str, o
     with CREDENTIAL_REFRESH_LOCK:
         current = load_credentials()
         if current is None:
-            raise HubClientError("Hub credentials disappeared during token refresh.")
+            raise HubClientError("KHERADVAR credentials disappeared during token refresh.")
         if (
             current.get("device_id") != credentials.get("device_id")
             or current.get("hub_url") != credentials.get("hub_url")
         ):
-            raise HubClientError("Hub device identity changed during token refresh.")
+            raise HubClientError("KHERADVAR device identity changed during token refresh.")
         now = datetime.now(timezone.utc)
         try:
             access_expiry = datetime.fromisoformat(str(current["access_expires_at"]))
             refresh_expiry = datetime.fromisoformat(str(current["refresh_expires_at"]))
         except (KeyError, ValueError) as exc:
-            raise HubClientError("Local Hub credential expiry metadata is invalid.") from exc
+            raise HubClientError("Local KHERADVAR credential expiry metadata is invalid.") from exc
         if (
             access_expiry.tzinfo is None or access_expiry.utcoffset() is None
             or refresh_expiry.tzinfo is None or refresh_expiry.utcoffset() is None
         ):
-            raise HubClientError("Local Hub credential expiry metadata must include a timezone.")
+            raise HubClientError("Local KHERADVAR credential expiry metadata must include a timezone.")
         if refresh_expiry <= now:
-            raise HubClientError("Hub refresh credential expired; owner-initiated re-pairing is required.")
+            raise HubClientError("KHERADVAR refresh credential expired; owner-initiated re-pairing is required.")
         if access_expiry > now + timedelta(seconds=HEARTBEAT_REFRESH_WINDOW_SECONDS):
             return current
         return _refresh_credentials(current)
@@ -408,13 +408,13 @@ def heartbeat_once() -> dict[str, object]:
         access_expiry = datetime.fromisoformat(str(credentials["access_expires_at"]))
         refresh_expiry = datetime.fromisoformat(str(credentials["refresh_expires_at"]))
     except ValueError as exc:
-        raise HubClientError("Local Hub credential expiry metadata is invalid.") from exc
+        raise HubClientError("Local KHERADVAR credential expiry metadata is invalid.") from exc
     if access_expiry.tzinfo is None or refresh_expiry.tzinfo is None:
-        raise HubClientError("Local Hub credential expiry metadata must include a timezone.")
+        raise HubClientError("Local KHERADVAR credential expiry metadata must include a timezone.")
     if not isinstance(credentials.get("scopes"), list) or "device.heartbeat" not in credentials["scopes"]:
-        raise HubClientError("Local Hub credentials do not include the required heartbeat scope.")
+        raise HubClientError("Local KHERADVAR credentials do not include the required heartbeat scope.")
     if refresh_expiry <= now:
-        raise HubClientError("Hub refresh credential expired; owner-initiated re-pairing is required.")
+        raise HubClientError("KHERADVAR refresh credential expired; owner-initiated re-pairing is required.")
     if access_expiry <= now + timedelta(seconds=HEARTBEAT_REFRESH_WINDOW_SECONDS):
         credentials = refresh_credentials_if_needed(credentials)
 
@@ -467,7 +467,7 @@ def reset_device_id() -> dict[str, object]:
     # Credentials may live in Windows Credential Manager rather than the
     # legacy JSON path. Validate both storage backends before changing identity.
     if load_credentials() is not None or credentials_path().exists():
-        raise HubClientError("Run unpair first; reset is blocked while local Hub credentials remain.")
+        raise HubClientError("Run unpair first; reset is blocked while local KHERADVAR credentials remain.")
     path = device_id_path()
     previous = path.read_text(encoding="utf-8").strip() if path.exists() else None
     if path.exists():
