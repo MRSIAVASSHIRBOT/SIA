@@ -25,6 +25,10 @@ import psutil  # noqa: E402
 
 
 def percentile(values: list[float], percentile_value: float) -> float:
+    if not values:
+        raise ValueError("percentile requires at least one sample")
+    if not 0 <= percentile_value <= 100:
+        raise ValueError("percentile must be between 0 and 100")
     ordered = sorted(values)
     index = max(
         0,
@@ -157,6 +161,11 @@ def main() -> int:
         "iterations_per_workload": args.iterations,
         "network_requests_made": 0,
         "user_files_modified": False,
+        "measurement_notes": {
+            "process_cpu_time_ms_total": "Aggregate process CPU time across measured iterations.",
+            "rss_before_after": "RSS snapshots before and after; this is not peak-memory profiling.",
+            "sample_ms": "Per-iteration wall-clock samples in milliseconds.",
+        },
         "workloads": results,
         "interpretation": (
             "Python baseline only; this is not a Rust comparison. Run on the target "
