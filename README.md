@@ -15,7 +15,7 @@ SIA owns device-local execution and device-facing interaction:
 - Local task state and bounded workspace operations.
 - Explicitly requested screenshots and a limited set of fixed application launches.
 - Optional local/online/hybrid text intelligence and foreground voice interaction.
-- Android companion with local planning, foreground actions, optional offline models and owner-controlled Hub pairing.
+- Android companion with local planning, foreground actions, optional offline models and owner-controlled KHERADVAR pairing.
 - Optional, scoped KHERADVAR task integration; KHERADVAR is not required for standalone core operation.
 
 SIA is not a general-purpose remote shell, unrestricted automation framework, background surveillance service or arbitrary remote-control endpoint.
