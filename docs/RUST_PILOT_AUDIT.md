@@ -4,7 +4,7 @@
 **Repository:** `MRSIAVASSHIRBOT/SIA`  
 **Audited base:** `main` at `c3af84cc800f2ad6dc7d8161987e22e543171d68`  
 **Status:** Static architecture/code review complete; production Rust pilot is **not approved yet**.  
-**Change scope:** This audit document only. No runtime, dependency, build, deployment, or security-policy changes.
+**Change scope:** This audit document plus a local-only benchmark helper. No runtime, dependency, deployment, or security-policy changes.
 
 ## Executive decision
 
@@ -64,7 +64,7 @@ Record for each representative workload:
 - Exact input size and workload description; never include credentials, file contents or private user data in benchmark output.
 - Warm-up count and measured iteration count.
 - Wall-clock p50 and p95 latency; throughput where applicable.
-- CPU time/usage and peak resident memory where the platform supports reliable measurement.
+- Process CPU time and resident-memory snapshots (before/after); use a platform profiler for peak memory.
 - Whether time is spent in Python code, OS calls, disk I/O, model inference, or remote network waits.
 
 Suggested initial protocol: 10 warm-up runs followed by at least 30 measured runs per workload, with the same device, inputs, configuration and background-load conditions for both implementations. Report raw samples or a privacy-safe aggregate summary alongside p50/p95. Separate cold-start from warm-run results.
@@ -97,7 +97,9 @@ Any future System Engine must preserve SIA's current boundaries:
 
 ## Recommended next execution step
 
-Run the baseline on the real Windows SIA installation and, separately, on a representative Android device for offline inference. Profile the full user-visible flows and select a Rust candidate only if the resulting CPU profile shows a genuinely compute-bound hotspot. Until then, the technically correct SIA decision is **no production Rust migration**.
+Run `python scripts/benchmark_system_ops.py` from the repository root on the real Windows SIA installation. The helper measures the existing Python system-status, current-user process-inventory and bounded temporary-workspace operations; it performs no network requests and writes only inside an automatically cleaned temporary directory. It reports p50/p95 latency, per-workload process CPU time, resident-memory before/after snapshots and raw timing samples. This is a Python baseline only, not a Rust comparison.
+
+Separately profile offline inference on a representative Android device, recording model-load and inference time independently. Profile full user-visible flows and select a Rust candidate only if a CPU profile shows a genuinely compute-bound hotspot. Until then, the technically correct SIA decision is **no production Rust migration**.
 
 ## Sources inside this repository
 
