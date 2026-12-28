@@ -2,11 +2,11 @@
 
 **Local-first personal device companion for Windows and Android**
 
-SIA is the device-side companion in the MR_SIAVASH ecosystem. It provides bounded, owner-controlled local assistance while remaining useful without a Hub connection. The Windows implementation is the primary local runtime; the Android application is a companion/preview with its own foreground and platform permission boundaries.
+SIA is the device-side companion in the MR_SIAVASH ecosystem. It provides bounded, owner-controlled local assistance while remaining useful without a KHERADVAR connection. The Windows implementation is the primary local runtime; the Android application is a companion/preview with its own foreground and platform permission boundaries.
 
 The Python distribution and CLI retain the internal package name mr-siavash-el-agent / el-agent. This is an implementation identifier, not a separate product.
 
-> Code merged into main, CI success, a generated APK, a live Hub connection and physical-device acceptance are different things. This README labels them separately.
+> Code merged into main, CI success, a generated APK, a live KHERADVAR connection and physical-device acceptance are different things. This README labels them separately.
 
 ## Product scope
 
@@ -16,7 +16,7 @@ SIA owns device-local execution and device-facing interaction:
 - Explicitly requested screenshots and a limited set of fixed application launches.
 - Optional local/online/hybrid text intelligence and foreground voice interaction.
 - Android companion with local planning, foreground actions, optional offline models and owner-controlled Hub pairing.
-- Optional, scoped Hub task integration; Hub is not required for standalone core operation.
+- Optional, scoped KHERADVAR task integration; KHERADVAR is not required for standalone core operation.
 
 SIA is not a general-purpose remote shell, unrestricted automation framework, background surveillance service or arbitrary remote-control endpoint.
 
@@ -73,15 +73,15 @@ The Android module provides a constrained companion experience rather than a ful
 - No arbitrary package, executable, shell command or unrestricted URL launch.
 - No background UI launch or unattended action execution.
 - Each supported plan step requires a separate owner confirmation.
-- Hub task claiming is foreground/manual and restricted to the exact paired device and granted scope.
+- KHERADVAR task claiming is foreground/manual and restricted to the exact paired device and granted scope.
 - Files selected through the system picker remain on-device and are not automatically attached to cloud requests.
 - Provider quotas, availability and data-use terms are external; do not submit confidential information to free-tier providers.
 
 See docs/android-quickstart.md, docs/ANDROID_OFFLINE_MODELS.md and docs/android-capability-architecture.md.
 
-## Optional Hub integration
+## Optional KHERADVAR integration
 
-SIA can pair with MR_SIAVASH_HUB_AI, but local operation does not depend on it.
+SIA can pair with KHERADVAR, but local operation does not depend on it.
 - Pairing is heartbeat-only by default.
 - Device-advertised capabilities do not grant permission.
 - Windows task polling starts only after the owner separately grants app.launch or screen.capture.
@@ -91,7 +91,7 @@ SIA can pair with MR_SIAVASH_HUB_AI, but local operation does not depend on it.
 - Ambiguous or expired actions are not automatically replayed.
 - Shared memory synchronization is not enabled.
 
-Live Hub Staging pairing, scope revocation/expiry and end-to-end device acceptance are separate release gates. A merged connector or green CI does not prove those live flows.
+Live KHERADVAR Staging pairing, scope revocation/expiry and end-to-end device acceptance are separate release gates. A merged connector or green CI does not prove those live flows.
 
 ## Security boundaries
 
@@ -199,7 +199,7 @@ The repository contains automated API, CLI, security, scheduler, Hub-client, pro
 The following remain separate acceptance items unless a newer dated record proves otherwise:
 1. Clean-install and interactive acceptance on a physical Windows 11 machine.
 2. Physical Android pairing, voice, document-picker, offline-model and task-review acceptance.
-3. Live Hub Staging pairing, scope grants, revocation, expiry and completion reconciliation.
+3. Live KHERADVAR Staging pairing, scope grants, revocation, expiry and completion reconciliation.
 4. Live provider smoke tests using owner-configured credentials.
 5. Signed release packaging and update lifecycle beyond debug/CI artifacts.
 
