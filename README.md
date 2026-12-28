@@ -43,7 +43,7 @@ SIA is not a general-purpose remote shell, unrestricted automation framework, ba
 - Tasks use ISO-8601 timestamps with UTC offsets.
 - A task more than 24 hours overdue is marked missed instead of being unexpectedly launched.
 - A task found running after a process restart is marked as an unknown outcome and is not automatically replayed.
-- The runtime supervisor monitors the configured scheduler and optional Hub workers with bounded restart backoff.
+- The runtime supervisor monitors the configured scheduler and optional KHERADVAR workers with bounded restart backoff.
 - Authenticated runtime diagnostics expose sanitized lifecycle information rather than secrets or process command lines.
 
 ### Text and voice interaction
@@ -57,7 +57,7 @@ SIA is not a general-purpose remote shell, unrestricted automation framework, ba
 ## Android companion
 
 The Android module provides a constrained companion experience rather than a full mirror of Windows. Implemented source capabilities include:
-- Owner-initiated pairing with a Hub using a one-time pairing code.
+- Owner-initiated pairing with KHERADVAR using a one-time pairing code.
 - Encrypted device credentials using Android Keystore-backed storage.
 - Periodic heartbeat scheduling subject to Android WorkManager and battery/network constraints.
 - Foreground, user-initiated opening of supported ChatGPT and browser aliases.
@@ -66,7 +66,7 @@ The Android module provides a constrained companion experience rather than a ful
 - User-selected document preview through Android's system picker; no broad storage permission is required.
 - Optional offline model support, including native Whisper/GGUF runtime paths represented in the Android module.
 - Foreground push-to-talk voice interaction with runtime microphone permission.
-- Explicit task review before the supported Hub app.launch action.
+- Explicit task review before the supported KHERADVAR app.launch action.
 
 ### Android constraints
 - No remote screenshot capture.
@@ -120,7 +120,7 @@ Read docs/SECURITY.md and docs/trust-provenance.md before enabling integrations.
 ### Android
 - Android 8.0 (API 26) or newer.
 - Android Studio/JDK 17 and Android SDK 35 for local builds.
-- A reachable HTTPS Hub origin only if pairing is being tested.
+- A reachable HTTPS KHERADVAR origin only if pairing is being tested.
 
 ## Install on Windows
 
@@ -194,7 +194,7 @@ Relevant CI workflows are under .github/workflows/ and include Python CI, Androi
 
 ## Verification status and known gaps
 
-The repository contains automated API, CLI, security, scheduler, Hub-client, provider, credential-store, recovery and Android unit tests. The Windows task-consumer and Android foreground task-consumer code is present in main.
+The repository contains automated API, CLI, security, scheduler, KHERADVAR-client, provider, credential-store, recovery and Android unit tests. The Windows task-consumer and Android foreground task-consumer code is present in main.
 
 The following remain separate acceptance items unless a newer dated record proves otherwise:
 1. Clean-install and interactive acceptance on a physical Windows 11 machine.
