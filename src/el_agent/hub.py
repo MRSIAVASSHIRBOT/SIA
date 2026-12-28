@@ -1,4 +1,4 @@
-"""Least-privilege client for owner-initiated MR_SIAVASH_HUB_AI device pairing."""
+"""Least-privilege client for owner-initiated KHERADVAR device pairing."""
 from __future__ import annotations
 
 import json
