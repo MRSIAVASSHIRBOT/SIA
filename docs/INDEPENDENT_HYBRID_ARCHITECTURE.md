@@ -4,9 +4,9 @@
 
 ## Product objective
 
-SIA is a standalone personal agent for Windows and Android. It must remain useful when every external MR_SIAVASH service is unavailable, while exposing optional, explicitly configured integrations to other projects and providers.
+SIA is a standalone personal agent for Windows and Android. It must remain useful when every external ecosystem service is unavailable, while exposing optional, explicitly configured integrations to other projects and providers.
 
-The agent is not a thin client of KHERADVAR. KHERADVAR is one optional integration for device registry, policy distribution, task relay, and controlled synchronization. The agent's local runtime, settings, action policy, local memory, and core device tools must not require Hub.
+The agent is not a thin client of KHERADVAR. KHERADVAR is one optional integration for device registry, policy distribution, task relay, and controlled synchronization. The agent's local runtime, settings, action policy, local memory, and core device tools must not require KHERADVAR.
 
 ## Non-negotiable principles
 
@@ -16,7 +16,7 @@ The agent is not a thin client of KHERADVAR. KHERADVAR is one optional integrati
 4. **No provider lock-in:** provider adapters are replaceable; API keys stay in OS-backed secret storage or a trusted backend, never in the Android APK or source control.
 5. **Model output is untrusted:** models may propose typed actions and plans, but deterministic policy code alone authorizes execution.
 6. **Least privilege:** every action is versioned, schema-validated, capability-checked, bounded by timeout and resource limits, and confirmed when sensitive or externally visible.
-7. **Graceful degradation:** loss of internet, Hub, or a provider must not disable local tools, local memory, or local scheduling.
+7. **Graceful degradation:** loss of internet, KHERADVAR, or a provider must not disable local tools, local memory, or local scheduling.
 8. **Honest status:** distinguish implemented, CI-tested, device-tested, deployed, and externally verified capabilities.
 
 ## Logical architecture
@@ -35,7 +35,7 @@ Windows Desktop / Android Companion
   Provider Interfaces
    |       |        |
  Local    Cloud   Optional project adapters
- models   APIs    (Hub / AI site / other apps)
+ models   APIs    (KHERADVAR / FARASOO / other apps)
    |       |        |
    +--- Typed Action Proposal ---+
                  |
@@ -108,13 +108,13 @@ Do not introduce arbitrary shell, scripts, arbitrary executable paths, unrestric
 ## Cross-project integration
 
 Use an adapter registry with explicit enable/disable, health checks, versioned contracts, scopes, and audit:
-- Hub adapter: pairing, device registry, heartbeat, optional task relay and approved sync.
-- MR_SIAVASH_AI adapter: website/dashboard APIs where explicitly exposed.
+- KHERADVAR adapter: pairing, device registry, heartbeat, optional task relay and approved sync.
+- FARASOO adapter: website/dashboard APIs where explicitly exposed.
 - Future adapters: documented HTTP APIs, MCP tools, or local IPC with an explicit trust boundary.
 
 Each adapter is optional. Missing, revoked, incompatible, or offline integrations degrade to disconnected status; they do not block startup. No shared database credentials or direct cross-repository database access.
 
-## Current Telegram ↔ HUB ↔ device bridge
+## Current Telegram ↔ KHERADVAR ↔ device bridge
 
 The four-project integration is deliberately asymmetric and remains opt-in:
 
@@ -126,7 +126,7 @@ Public FARASOO ── public link ──> Telegram Bot (DANIK)
                             Local DANIK consumer
                                       | scoped paired API
                                       v
-                                  HUB core
+                                  KHERADVAR core
                          policy / grants / audit / queue
                                       |
                               outbound task claims
@@ -136,14 +136,14 @@ Public FARASOO ── public link ──> Telegram Bot (DANIK)
 
 - The public FARASOO is not an authenticated control plane. It may link to the Bot and public setup information, but it does not hold KHERADVAR credentials, query private memory, or directly access device APIs.
 - DANIK is the Telegram-facing requestor. Its KHERADVAR pairing identifies the Telegram account and grants only explicitly selected integration scopes.
-- EL_AGENT is paired separately as a device identity. A Telegram pairing never implies device pairing; HUB retains distinct credentials, scopes, and audit actors for the Telegram client and each device.
-- HUB PR #734 is merged on main and adds owner-scoped device metadata, fixed-alias app-launch, and task-status routes. The route requires three independent authorities: Telegram client scopes `devices:read` / `devices:run`, the owner's expiring HUB grants `device.registry.read` / `device.app_launch`, and the selected device's `app.launch` scope. The task repository rechecks owner grants inside the task-creation transaction.
-- DANIK PR #318 contains the corresponding Telegram owner commands and HubClient integration, but remains unmerged because the HUB API has not been deployed and verified in a live configured KHERADVAR environment. The KHERADVAR product is local-first; GitHub main being updated is not proof that the owner's local KHERADVAR runtime is updated.
+- SIA is paired separately as a device identity. A Telegram pairing never implies device pairing; KHERADVAR retains distinct credentials, scopes, and audit actors for the Telegram client and each device.
+- KHERADVAR PR #734 is merged on main and adds owner-scoped device metadata, fixed-alias app-launch, and task-status routes. The route requires three independent authorities: Telegram client scopes `devices:read` / `devices:run`, the owner's expiring HUB grants `device.registry.read` / `device.app_launch`, and the selected device's `app.launch` scope. The task repository rechecks owner grants inside the task-creation transaction.
+- DANIK PR #318 contains the corresponding Telegram owner commands and HubClient integration, but remains unmerged because the KHERADVAR API has not been deployed and verified in a live configured KHERADVAR environment. The KHERADVAR product is local-first; GitHub main being updated is not proof that the owner's local KHERADVAR runtime is updated.
 - EL_AGENT's Windows task consumer and Android foreground-only `app.launch` consumer are merged in their respective mainline. Windows starts heartbeat-only and polls only after a separate owner grant. Android requires a foreground tap and on-device approval.
 - Queue acceptance is not execution evidence. A task may be queued, claimed, reported, expired, cancelled or have an unknown outcome. Never replay a task merely because its result was delayed.
 - No Telegram Worker receives device credentials. No shell, arbitrary command, screenshot, file, process or input-control route is exposed through this device bridge.
 
-**Acceptance still required:** update and start the owner's HUB runtime from current main; configure the matching Hub origin in DANIK; pair the Telegram client and Windows/Android devices separately; grant only the needed scopes; verify a live staging round-trip, idempotent retry, revoked/expired grants, device unpair/revocation, task outcome reconciliation, and physical-device behavior. Until these steps pass, the integration is source/CI-complete only, not a live connected device-control service.
+**Acceptance still required:** update and start the owner's KHERADVAR runtime from current main; configure the matching Hub origin in DANIK; pair the Telegram client and Windows/Android devices separately; grant only the needed scopes; verify a live staging round-trip, idempotent retry, revoked/expired grants, device unpair/revocation, task outcome reconciliation, and physical-device behavior. Until these steps pass, the integration is source/CI-complete only, not a live connected device-control service.
 
 ## Platform responsibilities
 
@@ -160,12 +160,12 @@ Public FARASOO ── public link ──> Telegram Bot (DANIK)
 
 ## Delivery plan and acceptance gates
 
-1. **Independent core:** local runtime lifecycle, local settings/database, offline app launch, screenshots with confirmation, scheduler, and startup/shutdown all work without Hub. Verify by running with network disabled and Hub unavailable.
+1. **Independent core:** local runtime lifecycle, local settings/database, offline app launch, screenshots with confirmation, scheduler, and startup/shutdown all work without KHERADVAR. Verify by running with network disabled and Hub unavailable.
 2. **Shared contracts:** versioned action schema, policy engine, provider interfaces, and Windows/Android capability declarations. Contract tests run on CI.
 3. **Online inference:** gateway, provider configuration, consent UI, quota/rate limits, secret storage, redaction, and online STT/LLM/TTS adapters. Test provider outage, invalid credentials, rate limits, and network loss.
 4. **Hybrid routing:** local/cloud/automatic modes, per-request local override, fallback rules, and transparent provider/data disclosure. Test that no cloud request occurs in local-only mode.
 5. **Agent capabilities:** bounded planning, task decomposition, self-evaluation, reminders, screen capture, approved browser/app actions, and cross-platform voice. Each action requires schema, tests, policy review, and platform acceptance.
-6. **Optional ecosystem integrations:** Hub, website, and other adapters with explicit scopes, revocation, audit, and failure isolation. Prove the agent remains functional with every adapter disabled.
+6. **Optional ecosystem integrations:** KHERADVAR, FARASOO, and other adapters with explicit scopes, revocation, audit, and failure isolation. Prove the agent remains functional with every adapter disabled.
 7. **Release acceptance:** clean Windows install and physical Android install; offline and online test matrix; privacy/security review; backup/export/restore; dependency and supply-chain review; documented rollback.
 
 ## Definition of done
