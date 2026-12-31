@@ -56,3 +56,12 @@ Local deletion does not revoke an already-authorized Telegram session from Teleg
 ## Release gates
 
 Unit tests use a fake Telethon client and fake keyring. They prove code-path boundaries, not a real Telegram login or Windows Credential Manager acceptance. Physical Windows acceptance and a separately approved staging integration are still required before any live use.
+
+
+## Optional dependency provenance
+
+The initial optional adapter pins Telethon 1.46.0 rather than accepting an
+unbounded 1.x update. The PyPI release page currently reports no provenance
+attestation for this release. Keep the dependency optional, include it in CI
+dependency audits, and review its release provenance/security status before
+upgrading. The adapter is not installed by the standard SIA setup.
