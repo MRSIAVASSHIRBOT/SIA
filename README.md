@@ -37,7 +37,7 @@ SIA is not a general-purpose remote shell, unrestricted automation framework, ba
 - Read/list UTF-8 text files in the dedicated SIA workspace.
 - File writes and deletes require explicit owner confirmation; traversal and symlinks are rejected and file size is bounded.
 - Return a bounded process inventory for the current Windows user.
-- Request graceful close only for a small fixed allowlist of applications after explicit owner confirmation. No force-termination fallback is used.
+- Request graceful close only for a small fixed allowlist of applications after explicit owner confirmation by posting `WM_CLOSE` to visible top-level windows. No force-termination fallback is used.
 
 ### Scheduling and recovery
 - Tasks use ISO-8601 timestamps with UTC offsets.
@@ -92,6 +92,8 @@ SIA can pair with MR_SIAVASH_HUB_AI, but local operation does not depend on it.
 - Shared memory synchronization is not enabled.
 
 Live Hub Staging pairing, scope revocation/expiry and end-to-end device acceptance are separate release gates. A merged connector or green CI does not prove those live flows.
+
+The bounded outbound Windows Hub task consumer is merged into main (PR #49). Pairing is heartbeat-only by default; polling starts only after the owner separately grants the required action scope. Android retains a foreground-only owner-approved Hub `app.launch` consumer. The L15 runtime-supervision slice and owner-confirmed Windows workspace/process operations are merged in PR #55. Live Hub Staging and physical-device acceptance remain pending.
 
 ## Security boundaries
 
