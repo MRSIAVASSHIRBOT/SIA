@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from el_agent import credential_store
@@ -26,13 +24,17 @@ def _install_windows_fake(monkeypatch):
     return fake
 
 
-def test_telegram_credentials_round_trip_in_separate_vault_entry(monkeypatch):
-    fake = _install_windows_fake(monkeypatch)
-    credentials = {
+def _valid_credentials():
+    return {
         "api_id": 123456,
         "api_hash": "a" * 32,
         "session_string": "private-session-material",
     }
+
+
+def test_telegram_credentials_round_trip_in_separate_vault_entry(monkeypatch):
+    fake = _install_windows_fake(monkeypatch)
+    credentials = _valid_credentials()
 
     credential_store.save_telegram_account_credentials(credentials)
 
@@ -50,38 +52,26 @@ def test_telegram_credentials_round_trip_in_separate_vault_entry(monkeypatch):
 
 def test_telegram_credentials_validate_before_write(monkeypatch):
     fake = _install_windows_fake(monkeypatch)
+    invalid = [
+        {**_valid_credentials(), "api_id": 0},
+        {**_valid_credentials(), "api_id": "１２３"},
+        {**_valid_credentials(), "api_hash": "not-a-valid-hash"},
+        {**_valid_credentials(), "session_string": ""},
+        {**_valid_credentials(), "session_string": "x" * 4097},
+    ]
 
-    with pytest.raises(credential_store.CredentialStoreError):
-        credential_store.save_telegram_account_credentials({
-            "api_id": 0,
-            "api_hash": "a" * 32,
-            "session_string": "session",
-        })
-    with pytest.raises(credential_store.CredentialStoreError):
-        credential_store.save_telegram_account_credentials({
-            "api_id": 123,
-            "api_hash": "not-a-valid-hash",
-            "session_string": "session",
-        })
-    with pytest.raises(credential_store.CredentialStoreError):
-        credential_store.save_telegram_account_credentials({
-            "api_id": 123,
-            "api_hash": "a" * 32,
-            "session_string": "",
-        })
+    for credentials in invalid:
+        with pytest.raises(credential_store.CredentialStoreError):
+            credential_store.save_telegram_account_credentials(credentials)
 
     assert fake.values == {}
 
 
 def test_telegram_credentials_presence_and_idempotent_delete(monkeypatch):
-    fake = _install_windows_fake(monkeypatch)
+    _install_windows_fake(monkeypatch)
     assert credential_store.has_telegram_account_credentials() is False
 
-    credential_store.save_telegram_account_credentials({
-        "api_id": 123,
-        "api_hash": "b" * 32,
-        "session_string": "session",
-    })
+    credential_store.save_telegram_account_credentials(_valid_credentials())
     assert credential_store.has_telegram_account_credentials() is True
 
     credential_store.delete_telegram_account_credentials()
@@ -92,10 +82,18 @@ def test_telegram_credentials_presence_and_idempotent_delete(monkeypatch):
 def test_telegram_credentials_fail_closed_off_windows(monkeypatch):
     monkeypatch.setattr(credential_store.platform, "system", lambda: "Linux")
     with pytest.raises(credential_store.CredentialStoreError):
-        credential_store.save_telegram_account_credentials({
-            "api_id": 123,
-            "api_hash": "c" * 32,
-            "session_string": "session",
-        })
+        credential_store.save_telegram_account_credentials(_valid_credentials())
+    with pytest.raises(credential_store.CredentialStoreError):
+        credential_store.load_telegram_account_credentials()
+
+
+def test_telegram_credentials_reject_corrupt_vault_record(monkeypatch):
+    fake = _install_windows_fake(monkeypatch)
+    key = (
+        credential_store.TELEGRAM_SERVICE_NAME,
+        credential_store.TELEGRAM_CREDENTIAL_USERNAME,
+    )
+    fake.values[key] = "{not-json"
+
     with pytest.raises(credential_store.CredentialStoreError):
         credential_store.load_telegram_account_credentials()
