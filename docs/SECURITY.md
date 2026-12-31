@@ -50,3 +50,20 @@ Android execution snapshots use the existing Keystore-backed AES-GCM store. A pr
 ## Explicit system metrics
 
 System diagnostics are collected only after an authenticated owner request. The snapshot is one-shot and contains bounded OS, aggregate CPU/memory, system-volume capacity, aggregate network-byte counters, and uptime fields. It intentionally excludes hostname, IP/MAC addresses, process command lines, clipboard, keyboard, camera, microphone, and file content. No background metrics job, telemetry upload, or public endpoint is enabled.
+
+
+## Temporary Pillow advisory exception (CVE-2026-137940)
+
+Pillow 13.0.0 is currently flagged for an integer-overflow crash in the
+ImageMath integer division/modulo operators. At the time of this change, the
+upstream PyPI index exposes Pillow only through 13.0.0, so requiring 13.1.0
+makes clean installs fail. The SIA source does not import or call
+`PIL.ImageMath`, `ImageMath.eval`, or `ImageMath.lambda_eval`; the affected
+operation is not part of the current image-processing surface.
+
+The CI audit therefore has a temporary, single-CVE exception while retaining
+the existing Pillow version range. This is **not a claim that Pillow 13.0.0 is
+patched**. Do not introduce ImageMath evaluation on untrusted image data. Remove
+the exception and raise the minimum Pillow version as soon as an upstream PyPI
+release containing the fix is available. Recheck the advisory during dependency
+updates.
