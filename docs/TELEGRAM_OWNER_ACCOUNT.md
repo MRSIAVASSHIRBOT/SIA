@@ -23,7 +23,7 @@ python -m pip install -e ".[telegram-account]"
 Run the local pairing flow:
 
 ```powershell
-el-agent telegram-account pair
+el-agent-telegram pair
 ```
 
 The terminal asks for API ID, API hash, phone number, login code, and (if enabled) two-step verification password. Secret inputs are hidden. Do not paste them into ChatGPT or Telegram chats. The session is saved only after Telegram confirms authorization and the Windows Credential Manager write succeeds.
@@ -31,14 +31,14 @@ The terminal asks for API ID, API hash, phone number, login code, and (if enable
 Inspect local metadata:
 
 ```powershell
-el-agent telegram-account status
-el-agent telegram-account check
+el-agent-telegram status
+el-agent-telegram check
 ```
 
 Remove only the local credential:
 
 ```powershell
-el-agent telegram-account disconnect
+el-agent-telegram disconnect
 ```
 
 Local deletion does not revoke an already-authorized Telegram session from Telegram's servers. Review Telegram's own active-session controls separately if server-side revocation is needed.
