@@ -16,7 +16,9 @@ CREDENTIAL_USERNAME = "hub-device-credentials"
 
 TELEGRAM_SERVICE_NAME = "MR_SIAVASH_EL_AGENT_TELEGRAM"
 TELEGRAM_CREDENTIAL_USERNAME = "owner-account-session"
+_TELEGRAM_API_ID_RE = re.compile(r"^[0-9]{1,12}$")
 _TELEGRAM_API_HASH_RE = re.compile(r"^[0-9a-fA-F]{32}$")
+_TELEGRAM_SESSION_MAX_LENGTH = 4096
 
 
 class CredentialStoreError(RuntimeError):
@@ -108,26 +110,33 @@ def _validate_telegram_account_credentials(credentials: dict[str, Any]) -> dict[
     api_hash = credentials.get("api_hash")
     session_string = credentials.get("session_string")
 
-    if isinstance(api_id, bool) or not isinstance(api_id, (int, str)) or not str(api_id).isdigit() or int(api_id) <= 0:
+    if isinstance(api_id, bool) or not isinstance(api_id, (int, str)):
+        raise CredentialStoreError("Telegram API ID must be a positive integer.")
+    api_id_text = str(api_id)
+    if not _TELEGRAM_API_ID_RE.fullmatch(api_id_text) or int(api_id_text) <= 0:
         raise CredentialStoreError("Telegram API ID must be a positive integer.")
     if not isinstance(api_hash, str) or not _TELEGRAM_API_HASH_RE.fullmatch(api_hash):
         raise CredentialStoreError("Telegram API hash must be a 32-character hexadecimal value.")
-    if not isinstance(session_string, str) or not session_string.strip():
-        raise CredentialStoreError("Telegram session string must not be empty.")
+    if (
+        not isinstance(session_string, str)
+        or not session_string.strip()
+        or len(session_string) > _TELEGRAM_SESSION_MAX_LENGTH
+    ):
+        raise CredentialStoreError("Telegram session string is empty or exceeds the allowed size.")
 
     return {
         "version": 1,
-        "api_id": int(api_id),
+        "api_id": int(api_id_text),
         "api_hash": api_hash,
         "session_string": session_string,
     }
 
 
 def save_telegram_account_credentials(credentials: dict[str, Any]) -> None:
-    """Save a validated MTProto credential bundle to a separate OS vault entry.
+    """Save validated MTProto credentials to a separate Windows vault entry.
 
-    Call only after a successful owner-initiated login. Never log or return the
-    serialized credential record.
+    Call only after a successful owner-initiated local login. Never log or
+    return the serialized credential record.
     """
     value = _validate_telegram_account_credentials(credentials)
     if platform.system() != "Windows":
