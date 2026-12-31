@@ -67,3 +67,10 @@ patched**. Do not introduce ImageMath evaluation on untrusted image data. Remove
 the exception and raise the minimum Pillow version as soon as an upstream PyPI
 release containing the fix is available. Recheck the advisory during dependency
 updates.
+
+
+## Windows Hub task and process-close boundaries
+
+The bounded Windows task consumer is merged on main in PR #49. Pairing starts heartbeat-only. Windows does not poll until `app.launch` or `screen.capture` is separately granted. Android's manual foreground-only `app.launch` consumer is also merged on main. Live Hub Staging, revocation/expiry, and physical-device acceptance remain release gates.
+
+Graceful application close posts `WM_CLOSE` only to visible windows belonging to a small allowlist and only after owner confirmation. There is no force-kill fallback.
