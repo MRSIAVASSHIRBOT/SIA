@@ -15,6 +15,8 @@ from el_agent.security import load_token, token_matches
 from el_agent.service import screenshot_dir, task_store, scheduler_loop, hub_heartbeat_loop, hub_task_loop
 from el_agent.store import TaskStore
 from el_agent.providers import ProviderError, ProviderRouter
+from el_agent.credential_store import CredentialStoreError, has_telegram_account_credentials
+from el_agent.telegram_account import TelegramAccountError, check_owner_account
 from el_agent.runtime import RuntimeMonitor, supervise_worker
 from el_agent.diagnostic_scripts import (
     DiagnosticScriptError,
@@ -293,4 +295,28 @@ def create_app(
         if not db.cancel(str(task_id)):
             raise HTTPException(status_code=409, detail="Task is not pending or does not exist")
         return {"task_id":str(task_id),"status":"cancelled"}
+    @app.get("/v1/telegram-account/status")
+    async def telegram_account_status(_: None = Depends(auth)):
+        """Return masked local vault status; never return credential metadata or values."""
+        try:
+            return {
+                "configured": has_telegram_account_credentials(),
+                "mode": "local_only",
+                "messaging_enabled": False,
+            }
+        except CredentialStoreError:
+            raise HTTPException(
+                status_code=503, detail="Local Telegram credential vault is unavailable"
+            ) from None
+
+    @app.get("/v1/telegram-account/check")
+    async def telegram_account_check(_: None = Depends(auth)):
+        """Perform an explicit, read-only authorization check against Telegram."""
+        try:
+            return await check_owner_account()
+        except (CredentialStoreError, TelegramAccountError):
+            raise HTTPException(
+                status_code=503, detail="Local Telegram account check is unavailable"
+            ) from None
+
     return app
